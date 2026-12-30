@@ -1,0 +1,66 @@
+import { X } from 'lucide-react'
+
+type HowToPlayModalProps = {
+  open: boolean
+  onClose: () => void
+}
+
+export function HowToPlayModal({ open, onClose }: HowToPlayModalProps) {
+  if (!open) return null
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center">
+      <div
+        role="dialog"
+        aria-labelledby="howto-title"
+        className="brutal w-full max-w-md p-6"
+      >
+        <div className="mb-4 flex items-start justify-between gap-4">
+          <h2 id="howto-title" className="font-display text-2xl font-bold uppercase tracking-tight">
+            How to play
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="btn-brutal p-1"
+            aria-label="Close"
+          >
+            <X size={18} />
+          </button>
+        </div>
+        <ol className="space-y-3 text-sm leading-relaxed">
+          <li className="border-[3px] border-ink bg-paper p-3">
+            <span className="font-display font-bold">1.</span> You start on one
+            article and must reach the target article using only internal
+            English Wikipedia links.
+          </li>
+          <li className="border-[3px] border-ink bg-paper p-3">
+            <span className="font-display font-bold">2.</span> The bar at the top
+            is the timer: it starts at 5 minutes and drops while you read. It
+            pauses while an article loads. Each click costs 10 seconds,
+            including a jump back to a previous page in the path.
+          </li>
+          <li className="border-[3px] border-ink bg-paper p-3">
+            <span className="font-display font-bold">3.</span> The live tier
+            follows the bar: Oracle above 83%, Grandmaster above 67%, Scholar
+            above 50%, Apprentice above 33%, Tourist above 17%, and Buffoon for
+            the rest. If the bar hits zero, time is up.
+          </li>
+          <li className="border-[3px] border-ink bg-paper p-3">
+            <span className="font-display font-bold">4.</span> Use Find a link
+            to scan the current page. Article facts stay folded until you open
+            them. Past editions live in the archive and do not change your
+            streak.
+          </li>
+        </ol>
+        <button
+          type="button"
+          onClick={onClose}
+          className="btn-brutal btn-lime mt-6 w-full px-4 py-2.5 text-sm"
+        >
+          Got it
+        </button>
+      </div>
+    </div>
+  )
+}
