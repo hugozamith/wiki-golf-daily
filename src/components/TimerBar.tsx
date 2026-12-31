@@ -14,7 +14,7 @@ export function TimerBar({ remainingMs, tier, frozen = false }: TimerBarProps) {
   const info = TIERS[tier]
 
   return (
-    <div className="border-b-[3px] border-ink bg-paper">
+    <div className="border-b-[3px] border-ink bg-paper-dots">
       <div className="flex items-center justify-between gap-3 px-3 py-1">
         <span
           className={`accent-chip border-[3px] border-ink px-2 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wide shadow-[2px_2px_0px_var(--shadow)] ${info.stickerClass}`}

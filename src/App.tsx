@@ -247,7 +247,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-paper text-ink">
+    <div className="min-h-screen text-ink">
       <div className="sticky top-0 z-40">
         {snapshot && (
           <TimerBar

@@ -82,7 +82,7 @@ export function GameHud({
   }
 
   return (
-    <div className="border-b-[3px] border-ink bg-paper">
+    <div className="border-b-[3px] border-ink bg-paper-dots">
       <div className="mx-auto flex max-w-6xl flex-col gap-2 px-3 py-2">
         <div className="flex flex-wrap items-center gap-2">
           <button

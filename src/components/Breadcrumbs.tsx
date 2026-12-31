@@ -62,7 +62,7 @@ export function Breadcrumbs({ path, disabled = false, onNavigate }: BreadcrumbsP
   if (path.length === 0) return null
 
   return (
-    <div className="border-b-[3px] border-ink bg-paper">
+    <div className="border-b-[3px] border-ink bg-paper-dots">
       <div
         ref={scrollerRef}
         onPointerDown={onPointerDown}
