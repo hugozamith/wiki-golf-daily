@@ -37,8 +37,8 @@ export function HowToPlayModal({ open, onClose }: HowToPlayModalProps) {
           <li className="border-[3px] border-ink bg-paper p-3">
             <span className="font-display font-bold">2.</span> The bar at the top
             is the timer: it starts at 5 minutes and drops while you read. It
-            pauses while an article loads. Each click costs 10 seconds,
-            including a jump back to a previous page in the path.
+            pauses while an article loads. Each click costs 10 seconds.
+            Step Back returns to the previous page and counts as one click.
           </li>
           <li className="border-[3px] border-ink bg-paper p-3">
             <span className="font-display font-bold">3.</span> The live tier

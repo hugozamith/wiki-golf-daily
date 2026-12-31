@@ -14,6 +14,10 @@ export function StandingsChart({ standing, tier }: StandingsChartProps) {
     (bucket) => standing.score >= bucket.min && standing.score <= bucket.max,
   )
   const axisMarks = [0, 300, 600, standing.maxScore]
+  const standingLabel =
+    standing.percentile < 50
+      ? `Bottom ${standing.percentile}%`
+      : `Better than ${standing.percentile}% of players`
 
   return (
     <section className="brutal flex h-full flex-col p-4">
@@ -30,18 +34,14 @@ export function StandingsChart({ standing, tier }: StandingsChartProps) {
           </p>
         </div>
         <div className="text-right">
-          <p className="font-display text-2xl font-bold uppercase tracking-tight">
-            Top {Math.max(1, 100 - standing.percentile)}%
+          <p className="font-display text-xl font-bold uppercase tracking-tight sm:text-2xl">
+            {standingLabel}
           </p>
           <p className="font-mono mt-1 text-[11px] font-bold uppercase tracking-wide">
             Rank {standing.rank} of {standing.playerCount.toLocaleString('en-GB')}
           </p>
         </div>
       </div>
-
-      <p className="mt-3 text-sm leading-relaxed">
-        You scored higher than {standing.percentile}% of today&apos;s field.
-      </p>
 
       <div className="mt-4 border-[3px] border-ink bg-paper px-2 pb-2 pt-3">
         <div className="flex h-40 items-end gap-[3px]">

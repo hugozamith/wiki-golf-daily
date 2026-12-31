@@ -287,21 +287,21 @@ export function MainMenu({
               </p>
             )}
             {finished ? (
-              <div className="mt-auto flex flex-col gap-3 pt-4 sm:flex-row">
+              <div className="mt-auto flex flex-col gap-3 pt-4">
                 <button
                   type="button"
                   onClick={onShareDaily}
-                  className="btn-brutal btn-lime flex flex-1 items-center justify-center gap-2 px-4 py-3 text-sm"
+                  className="btn-brutal btn-lime flex w-full items-center justify-center gap-2 px-4 py-3 text-sm"
                 >
                   <Share2 size={16} />
-                  Share result
+                  Share today&apos;s score
                 </button>
                 <button
                   type="button"
                   onClick={onPlayDaily}
-                  className="btn-brutal flex-1 px-4 py-3 text-sm"
+                  className="btn-brutal w-full px-4 py-3 text-sm"
                 >
-                  Review runs
+                  Review today&apos;s runs
                 </button>
               </div>
             ) : (

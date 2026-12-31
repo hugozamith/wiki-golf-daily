@@ -3,9 +3,8 @@ import { ArchiveModal } from './components/ArchiveModal'
 import { ArticleSkeleton } from './components/ArticleSkeleton'
 import { ArticleView } from './components/ArticleView'
 import { Breadcrumbs } from './components/Breadcrumbs'
-import { Header } from './components/Header'
+import { GameHud } from './components/GameHud'
 import { HowToPlayModal } from './components/HowToPlayModal'
-import { Hud } from './components/Hud'
 import { LinkFinder } from './components/LinkFinder'
 import { MainMenu } from './components/MainMenu'
 import { StatsModal } from './components/StatsModal'
@@ -249,41 +248,50 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-paper text-ink">
-      {snapshot && (
-        <TimerBar
-          remainingMs={game.remainingMs}
-          tier={game.liveTier}
-          frozen={snapshot.completed}
-        />
-      )}
-      <Header
-        dayNumber={headerDay}
-        dateKey={headerDate}
-        mode={mode}
-        runIndex={snapshot?.runIndex ?? 0}
-        runCount={snapshot?.runCount ?? 1}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        onHowTo={() => setHowToOpen(true)}
-        onStats={() => setStatsOpen(true)}
-        onArchive={() => setArchiveOpen(true)}
-        onTraining={playTraining}
-        onMenu={goToMenu}
-      />
-
-      {snapshot && (
-        <>
-          <Hud
+      <div className="sticky top-0 z-40">
+        {snapshot && (
+          <TimerBar
+            remainingMs={game.remainingMs}
+            tier={game.liveTier}
+            frozen={snapshot.completed}
+          />
+        )}
+        {snapshot && (
+          <GameHud
+            key={snapshot.resolvedTarget || snapshot.target}
+            dayNumber={headerDay}
+            dateKey={headerDate}
+            mode={mode}
+            runIndex={snapshot.runIndex}
+            runCount={snapshot.runCount}
             start={snapshot.resolvedStart || snapshot.start}
             target={snapshot.resolvedTarget || snapshot.target}
+            clicks={snapshot.clicks}
+            par={snapshot.par}
+            canUndo={
+              snapshot.path.length > 1 &&
+              !snapshot.completed &&
+              !game.loading &&
+              !lockedRound
+            }
+            theme={theme}
+            onUndo={() => void game.undo()}
+            onToggleTheme={toggleTheme}
+            onHowTo={() => setHowToOpen(true)}
+            onStats={() => setStatsOpen(true)}
+            onArchive={() => setArchiveOpen(true)}
+            onTraining={playTraining}
+            onMenu={goToMenu}
           />
+        )}
+        {snapshot && (
           <Breadcrumbs
             path={snapshot.path}
             disabled={Boolean(lockedRound) || game.loading || snapshot.completed}
             onNavigate={(title) => void game.navigateTo(title)}
           />
-        </>
-      )}
+        )}
+      </div>
 
       <main className="mx-auto max-w-6xl px-4 py-4 pb-28">
         {lockedRound && !resultOpen && (

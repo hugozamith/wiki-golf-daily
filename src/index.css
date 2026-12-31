@@ -244,18 +244,25 @@ body {
 
 .wiki-body a.wiki-link {
   background: #b8ff00;
+  color: #000;
   text-decoration: none;
-  padding: 0 0.18em;
+  padding: 0 0.25rem;
+  border-radius: 2px;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
-  border: 1.5px solid #000;
+  border: 0;
   font-weight: 600;
 }
 
 .wiki-body a.wiki-link:hover,
 .wiki-body a.wiki-link:hover * {
-  background: #ff2e93;
-  color: var(--chip-ink);
+  background: #b8ff00;
+  color: #000;
+}
+
+.wiki-body a.wiki-link:hover {
+  border: 1.5px solid #000;
+  box-shadow: 2px 2px 0 #000;
 }
 
 .wiki-body a.wiki-link-hit,
@@ -272,7 +279,7 @@ body {
 }
 
 .wiki-body a.wiki-link-current {
-  scroll-margin-top: 9rem;
+  scroll-margin-top: 12rem;
   scroll-margin-bottom: 6.5rem;
 }
 
