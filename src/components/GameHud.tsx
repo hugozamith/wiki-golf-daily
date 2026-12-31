@@ -23,8 +23,6 @@ type GameHudProps = {
   runCount?: number
   start: string
   target: string
-  clicks: number
-  par: number
   canUndo: boolean
   theme: Theme
   onUndo: () => void
@@ -44,8 +42,6 @@ export function GameHud({
   runCount = 1,
   start,
   target,
-  clicks,
-  par,
   canUndo,
   theme,
   onUndo,
@@ -122,9 +118,6 @@ export function GameHud({
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-            <span className="border-[3px] border-ink bg-card px-2 py-1 font-mono text-[11px] font-bold uppercase tracking-wide shadow-[2px_2px_0px_var(--shadow)]">
-              {clicks} / {par} par
-            </span>
             <button
               type="button"
               onClick={onUndo}

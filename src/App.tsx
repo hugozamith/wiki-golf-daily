@@ -266,8 +266,6 @@ export default function App() {
             runCount={snapshot.runCount}
             start={snapshot.resolvedStart || snapshot.start}
             target={snapshot.resolvedTarget || snapshot.target}
-            clicks={snapshot.clicks}
-            par={snapshot.par}
             canUndo={
               snapshot.path.length > 1 &&
               !snapshot.completed &&
