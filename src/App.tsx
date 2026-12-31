@@ -162,6 +162,7 @@ export default function App() {
     return (
       <div className="min-h-screen bg-paper text-ink">
         <MainMenu
+          stats={game.stats}
           theme={theme}
           onPlayDaily={playDaily}
           onTraining={playTraining}
