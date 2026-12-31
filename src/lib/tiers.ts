@@ -117,3 +117,12 @@ export function tierShareLine(tier: TierId): string {
   const info = TIERS[tier]
   return `🏛️ TIER ${info.id} — ${info.title.toUpperCase()}`
 }
+
+export const TIER_FLAVOR: Record<TierId, string> = {
+  S: 'The links barely saw you coming.',
+  A: 'Clean routing. Very few scenic detours.',
+  B: 'Solid reading. The clock still noticed.',
+  C: 'You got there. Eventually counts.',
+  D: 'Lots of sightseeing. The target waited.',
+  F: 'Wikipedia won this round. Rematch tomorrow.',
+}

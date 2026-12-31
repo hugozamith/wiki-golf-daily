@@ -1,4 +1,4 @@
-import { BarChart3, CalendarDays, CircleHelp, Moon, Shuffle, Sun } from 'lucide-react'
+import { BarChart3, CalendarDays, CircleHelp, Moon, Share2, Shuffle, Sun } from 'lucide-react'
 import {
   formatDisplayDate,
   getDailyPairs,
@@ -8,15 +8,17 @@ import {
 } from '../lib/daily'
 import { runScore, sumRunScores, tierFromDailyScore } from '../lib/score'
 import { simulateDailyField, standingForScore } from '../lib/standings'
+import { TIER_FLAVOR, TIERS } from '../lib/tiers'
 import type { Theme } from '../lib/theme'
 import { loadDailyRecord, loadDailySet, firstIncompleteRunIndex } from '../services/storage'
-import type { PlayerStats, RunSummary } from '../types'
+import type { PlayerStats, RunSummary, TierId } from '../types'
 import { StandingsChart } from './StandingsChart'
 
 type MainMenuProps = {
   stats: PlayerStats
   theme: Theme
   onPlayDaily: () => void
+  onShareDaily: () => void
   onTraining: () => void
   onArchive: () => void
   onStats: () => void
@@ -67,7 +69,7 @@ function dailyStatus(): {
 
   if (sameSet && saved.completed) {
     return {
-      label: "Review today's runs",
+      label: 'Review runs',
       detail: `Daily score ${saved.finalScore ?? sumRunScores(saved.runs)}. All three runs are finished.`,
     }
   }
@@ -125,10 +127,21 @@ function completedStandings(): {
   }
 }
 
+function TierPill({ tier }: { tier: TierId }) {
+  return (
+    <span
+      className={`inline-flex items-center border-[2px] border-ink px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wide ${TIERS[tier].stickerClass}`}
+    >
+      {tier}
+    </span>
+  )
+}
+
 export function MainMenu({
   stats,
   theme,
   onPlayDaily,
+  onShareDaily,
   onTraining,
   onArchive,
   onStats,
@@ -143,10 +156,11 @@ export function MainMenu({
   const field = standings
     ? standingForScore(standings.score, simulateDailyField(dateKey, pairs.length))
     : null
+  const finished = Boolean(standings && field)
 
   return (
-    <div className="min-h-screen bg-paper text-ink">
-      <div className="mx-auto flex min-h-screen w-full max-w-xl flex-col px-4 py-5">
+    <div className="min-h-screen text-ink">
+      <div className="mx-auto flex min-h-screen w-full max-w-xl flex-col px-4 py-5 md:max-w-4xl">
         <div className="flex items-center justify-between gap-3">
           <p className="font-mono text-[11px] font-bold uppercase tracking-[0.18em]">
             Edition #{dayNumber} · {formatDisplayDate(dateKey)}
@@ -185,44 +199,98 @@ export function MainMenu({
           </p>
         </div>
 
-        <section className="brutal mt-8 p-4">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em]">
-            {pairs.length > 1 ? "Today's runs" : "Today's pair"}
-          </p>
-          <ul className="mt-2 space-y-2">
-            {pairs.map((pair, index) => (
-              <li key={`${pair.start}-${pair.target}`} className="font-display text-xl font-bold uppercase tracking-tight">
-                {pairs.length > 1 && (
-                  <span className="font-mono mr-2 text-[11px] font-bold tracking-wide">
-                    {index + 1}
-                  </span>
-                )}
-                {pair.start} <span aria-hidden="true">➔</span> {pair.target}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2 text-sm">{daily.detail}</p>
-          {stats.streak > 0 && (
-            <p className="font-mono mt-3 text-[11px] font-bold uppercase tracking-wide">
-              Streak {stats.streak}
+        {standings && (
+          <div className="mt-8 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+            <div
+              className={`inline-flex -rotate-1 flex-col items-center border-[3px] border-ink px-5 py-3 shadow-[4px_4px_0px_var(--shadow)] ${TIERS[standings.tier].stickerClass}`}
+            >
+              <span className="font-mono text-xs font-bold tracking-[0.2em]">
+                TIER {standings.tier}
+              </span>
+              <span className="font-display text-3xl font-bold uppercase tracking-tight">
+                {TIERS[standings.tier].title}
+              </span>
+            </div>
+            <p className="max-w-sm text-sm font-semibold leading-relaxed">
+              {TIER_FLAVOR[standings.tier]}
             </p>
-          )}
-          <button
-            type="button"
-            onClick={onPlayDaily}
-            className="btn-brutal btn-lime mt-4 w-full px-4 py-3 text-sm"
-          >
-            {daily.label}
-          </button>
-        </section>
-
-        {standings && field && (
-          <StandingsChart
-            standing={field}
-            runs={standings.runs}
-            tier={standings.tier}
-          />
+          </div>
         )}
+
+        <div className={`mt-8 grid gap-4 ${finished ? 'md:grid-cols-2' : ''}`}>
+          <section className="brutal flex h-full flex-col p-4">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em]">
+              {pairs.length > 1 ? "Today's runs" : "Today's pair"}
+            </p>
+            <ul className="mt-3 space-y-2">
+              {pairs.map((pair, index) => {
+                const run = standings?.runs[index]
+                return (
+                  <li
+                    key={`${pair.start}-${pair.target}`}
+                    className="flex items-center justify-between gap-3 border-[3px] border-ink bg-paper px-3 py-2"
+                  >
+                    <span className="min-w-0">
+                      {pairs.length > 1 && (
+                        <span className="font-mono block text-[10px] font-bold uppercase tracking-wide">
+                          Run {index + 1}
+                        </span>
+                      )}
+                      <span className="font-display block text-lg font-bold uppercase tracking-tight">
+                        {pair.start} <span aria-hidden="true">➔</span> {pair.target}
+                      </span>
+                    </span>
+                    {run && (
+                      <span className="flex shrink-0 items-center gap-2">
+                        <span className="font-mono text-xs font-bold">
+                          {run.timedOut ? 'Time up' : `${run.score} pts`}
+                        </span>
+                        <TierPill tier={run.tier} />
+                      </span>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+            <p className="mt-3 text-sm">{daily.detail}</p>
+            {stats.streak > 0 && (
+              <p className="font-mono mt-3 text-[11px] font-bold uppercase tracking-wide">
+                Streak {stats.streak}
+              </p>
+            )}
+            {finished ? (
+              <div className="mt-auto flex flex-col gap-3 pt-4 sm:flex-row">
+                <button
+                  type="button"
+                  onClick={onShareDaily}
+                  className="btn-brutal btn-lime flex flex-1 items-center justify-center gap-2 px-4 py-3 text-sm"
+                >
+                  <Share2 size={16} />
+                  Share result
+                </button>
+                <button
+                  type="button"
+                  onClick={onPlayDaily}
+                  className="btn-brutal flex-1 px-4 py-3 text-sm"
+                >
+                  Review runs
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={onPlayDaily}
+                className="btn-brutal btn-lime mt-4 w-full px-4 py-3 text-sm"
+              >
+                {daily.label}
+              </button>
+            )}
+          </section>
+
+          {standings && field && (
+            <StandingsChart standing={field} tier={standings.tier} />
+          )}
+        </div>
 
         <div className="mt-4 grid grid-cols-2 gap-3">
           <button

@@ -1,22 +1,22 @@
 import { formatScore } from '../lib/score'
 import type { PlayerStanding } from '../lib/standings'
-import type { RunSummary, TierId } from '../types'
 import { TIERS } from '../lib/tiers'
+import type { TierId } from '../types'
 
 type StandingsChartProps = {
   standing: PlayerStanding
-  runs: RunSummary[]
   tier: TierId
 }
 
-export function StandingsChart({ standing, runs, tier }: StandingsChartProps) {
+export function StandingsChart({ standing, tier }: StandingsChartProps) {
   const peak = Math.max(1, ...standing.buckets.map((bucket) => bucket.count))
   const playerBucket = standing.buckets.findIndex(
     (bucket) => standing.score >= bucket.min && standing.score <= bucket.max,
   )
+  const axisMarks = [0, 300, 600, standing.maxScore]
 
   return (
-    <section className="brutal mt-4 p-4">
+    <section className="brutal flex h-full flex-col p-4">
       <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em]">
         Today&apos;s standings
       </p>
@@ -26,7 +26,7 @@ export function StandingsChart({ standing, runs, tier }: StandingsChartProps) {
             {formatScore(standing.score)}
           </p>
           <p className="font-mono mt-1 text-[11px] font-bold uppercase tracking-wide">
-            Daily score · Tier {tier} {TIERS[tier].shortTitle}
+            Daily score · {TIERS[tier].shortTitle}
           </p>
         </div>
         <div className="text-right">
@@ -69,36 +69,29 @@ export function StandingsChart({ standing, runs, tier }: StandingsChartProps) {
             )
           })}
         </div>
-        <div className="font-mono mt-2 flex justify-between text-[10px] font-bold uppercase tracking-wide">
-          <span>0</span>
-          <span>Score</span>
-          <span>{standing.maxScore}</span>
+        <div className="relative mt-2 h-4">
+          {axisMarks.map((mark) => (
+            <span
+              key={mark}
+              className="font-mono absolute top-0 text-[10px] font-bold uppercase tracking-wide"
+              style={{
+                left: `${(mark / standing.maxScore) * 100}%`,
+                transform:
+                  mark === 0
+                    ? 'translateX(0)'
+                    : mark === standing.maxScore
+                      ? 'translateX(-100%)'
+                      : 'translateX(-50%)',
+              }}
+            >
+              {mark}
+            </span>
+          ))}
         </div>
       </div>
 
-      <ul className="mt-4 space-y-2">
-        {runs.map((run, index) => (
-          <li
-            key={`${run.start}-${run.target}-${index}`}
-            className="flex items-center justify-between gap-3 border-[3px] border-ink bg-card px-3 py-2 text-sm"
-          >
-            <span className="min-w-0">
-              <span className="font-mono block text-[10px] font-bold uppercase tracking-wide">
-                Run {index + 1}
-              </span>
-              <span className="block truncate font-semibold">
-                {run.start} → {run.target}
-              </span>
-            </span>
-            <span className="font-mono shrink-0 text-xs font-bold">
-              {run.timedOut ? 'Time up' : `${run.score} pts`} · {run.tier}
-            </span>
-          </li>
-        ))}
-      </ul>
-
-      <p className="font-mono mt-3 text-[10px] font-bold uppercase tracking-wide opacity-70">
-        Simulated field until live scores are connected.
+      <p className="font-mono mt-auto pt-3 text-[10px] font-bold uppercase tracking-wide opacity-70">
+        Global benchmark distribution
       </p>
     </section>
   )

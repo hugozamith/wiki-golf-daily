@@ -38,14 +38,23 @@ body,
 }
 
 html {
-  background: var(--paper);
+  background-color: var(--paper);
+  background-image: radial-gradient(circle, rgb(0 0 0 / 0.16) 1px, transparent 1.15px);
+  background-size: 18px 18px;
 }
 
 body {
   margin: 0;
-  background: var(--paper);
+  background-color: var(--paper);
+  background-image: radial-gradient(circle, rgb(0 0 0 / 0.16) 1px, transparent 1.15px);
+  background-size: 18px 18px;
   color: var(--ink);
   font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+[data-theme="dark"] html,
+[data-theme="dark"] body {
+  background-image: radial-gradient(circle, rgb(0 0 0 / 0.42) 1px, transparent 1.15px);
 }
 
 .font-display {

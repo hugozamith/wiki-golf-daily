@@ -149,6 +149,33 @@ export default function App() {
     setToast(ok ? 'Copied to the clipboard!' : 'Could not copy the result.')
   }
 
+  const shareDaily = async () => {
+    const dateKey = getLocalDateKey()
+    const set = loadDailySet(dateKey)
+    if (!set?.completed) return
+    const score = set.finalScore ?? sumRunScores(set.runs)
+    const text = buildShareText({
+      dayNumber: set.dayNumber,
+      start: set.runs[0]?.start ?? '',
+      target: set.runs[set.runs.length - 1]?.target ?? '',
+      clicks: set.runs.reduce((total, run) => total + run.clicks, 0),
+      par: set.runs.reduce((total, run) => total + run.par, 0),
+      elapsedMs: set.runs.reduce((total, run) => total + run.elapsedMs, 0),
+      remainingMs: set.runs.reduce((total, run) => total + run.remainingMs, 0),
+      timedOut: set.runs.every((run) => run.timedOut),
+      tier: set.finalTier,
+      dailyScore: score,
+      runs: set.runs.map((run) => ({
+        start: run.start,
+        target: run.target,
+        score: runScore(run.remainingMs, run.timedOut),
+        timedOut: run.timedOut,
+      })),
+    })
+    const ok = await copyText(text)
+    setToast(ok ? 'Copied to the clipboard!' : 'Could not copy the result.')
+  }
+
   const showArticle = Boolean(game.article) && !game.loading
   const lockedRound =
     (snapshot?.mode === 'daily' || snapshot?.mode === 'archive') && snapshot.completed
@@ -191,11 +218,12 @@ export default function App() {
 
   if (screen === 'menu') {
     return (
-      <div className="min-h-screen bg-paper text-ink">
+      <div className="min-h-screen text-ink">
         <MainMenu
           stats={game.stats}
           theme={theme}
           onPlayDaily={playDaily}
+          onShareDaily={() => void shareDaily()}
           onTraining={playTraining}
           onArchive={() => setArchiveOpen(true)}
           onStats={() => setStatsOpen(true)}
