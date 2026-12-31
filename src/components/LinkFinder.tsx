@@ -1,68 +1,93 @@
-import { Search } from 'lucide-react'
-import { useMemo, useState } from 'react'
-import { extractPlayableTitles } from '../services/wikipedia'
+import { ChevronDown, ChevronUp, Search } from 'lucide-react'
+import { useEffect, useRef } from 'react'
 
 type LinkFinderProps = {
-  html: string
   disabled?: boolean
   query: string
+  matchCount: number
+  matchIndex: number
   onQuery: (value: string) => void
-  onNavigate: (title: string) => void
+  onPrev: () => void
+  onNext: () => void
 }
 
 export function LinkFinder({
-  html,
   disabled = false,
   query,
+  matchCount,
+  matchIndex,
   onQuery,
-  onNavigate,
+  onPrev,
+  onNext,
 }: LinkFinderProps) {
-  const [open, setOpen] = useState(false)
-  const titles = useMemo(() => extractPlayableTitles(html), [html])
-  const needle = query.trim().toLocaleLowerCase('en-US')
-  const matches = needle
-    ? titles.filter((title) => title.toLocaleLowerCase('en-US').includes(needle)).slice(0, 10)
-    : []
+  const inputRef = useRef<HTMLInputElement>(null)
+  const needle = query.trim()
+  const countLabel = needle
+    ? matchCount === 0
+      ? '0/0'
+      : `${matchIndex + 1}/${matchCount}`
+    : ''
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
+        event.preventDefault()
+        inputRef.current?.focus()
+        inputRef.current?.select()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   return (
-    <div className="brutal mb-4 p-3">
-      <div className="flex items-center gap-2">
-        <Search size={16} className="shrink-0" />
-        <input
-          type="search"
-          value={query}
-          disabled={disabled}
-          onChange={(event) => {
-            onQuery(event.target.value)
-            setOpen(true)
-          }}
-          onFocus={() => setOpen(true)}
-          placeholder={`Find a link · ${titles.length} on this page`}
-          className="min-w-0 flex-1 bg-transparent text-sm font-semibold outline-none placeholder:font-medium placeholder:opacity-70"
-          aria-label="Find a link on this article"
-        />
-      </div>
-
-      {open && needle && (
-        <ul className="mt-3 flex flex-wrap gap-2">
-          {matches.length === 0 ? (
-            <li className="text-sm">No matching links on this page.</li>
-          ) : (
-            matches.map((title) => (
-              <li key={title}>
-                <button
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => onNavigate(title)}
-                  className="btn-brutal px-2 py-1 text-xs"
-                >
-                  {title}
-                </button>
-              </li>
-            ))
-          )}
-        </ul>
+    <div className="brutal flex h-[66px] w-full items-center gap-2 bg-card px-3">
+      <Search size={14} className="shrink-0" />
+      <input
+        ref={inputRef}
+        type="search"
+        value={query}
+        disabled={disabled}
+        onChange={(event) => onQuery(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault()
+            if (event.shiftKey) onPrev()
+            else onNext()
+          }
+          if (event.key === 'Escape') {
+            event.preventDefault()
+            onQuery('')
+            inputRef.current?.blur()
+          }
+        }}
+        placeholder="Find a link"
+        className="min-w-0 flex-1 bg-transparent text-sm font-semibold outline-none placeholder:font-medium placeholder:opacity-70"
+        aria-label="Find a link on this article"
+      />
+      {countLabel && (
+        <span className="font-mono shrink-0 text-[10px] font-bold tabular-nums">
+          {countLabel}
+        </span>
       )}
+      <button
+        type="button"
+        disabled={disabled || matchCount === 0}
+        onClick={onPrev}
+        className="btn-brutal p-0.5"
+        aria-label="Previous match"
+      >
+        <ChevronUp size={14} />
+      </button>
+      <button
+        type="button"
+        disabled={disabled || matchCount === 0}
+        onClick={onNext}
+        className="btn-brutal p-0.5"
+        aria-label="Next match"
+      >
+        <ChevronDown size={14} />
+      </button>
     </div>
   )
 }

@@ -26,6 +26,8 @@ export default function App() {
   const [statsOpen, setStatsOpen] = useState(false)
   const [archiveOpen, setArchiveOpen] = useState(false)
   const [linkQuery, setLinkQuery] = useState('')
+  const [matchIndex, setMatchIndex] = useState(0)
+  const [matchCount, setMatchCount] = useState(0)
   const [dismissedVictoryKey, setDismissedVictoryKey] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
 
@@ -51,7 +53,19 @@ export default function App() {
 
   useEffect(() => {
     setLinkQuery('')
+    setMatchIndex(0)
+    setMatchCount(0)
   }, [game.article?.pageid])
+
+  const updateLinkQuery = (value: string) => {
+    setLinkQuery(value)
+    setMatchIndex(0)
+  }
+
+  const stepMatch = (direction: 1 | -1) => {
+    if (matchCount === 0) return
+    setMatchIndex((current) => (current + direction + matchCount) % matchCount)
+  }
 
   const closeHowTo = () => {
     markHowToSeen()
@@ -157,7 +171,7 @@ export default function App() {
         </>
       )}
 
-      <main className="mx-auto max-w-3xl px-4 py-4 pb-16">
+      <main className="mx-auto max-w-3xl px-4 py-4 pb-28">
         {lockedRound && !resultOpen && (
           <div className="brutal-accent mb-4 flex items-center justify-between gap-3 bg-[#FACC15] px-4 py-3 text-sm font-semibold">
             <span>{lockedMessage}</span>
@@ -176,25 +190,34 @@ export default function App() {
         {game.loading && <ArticleSkeleton />}
 
         {showArticle && game.article && (
-          <>
-            <LinkFinder
-              html={game.article.html}
-              disabled={Boolean(lockedRound) || game.loading || Boolean(snapshot?.completed)}
-              query={linkQuery}
-              onQuery={setLinkQuery}
-              onNavigate={(title) => void game.navigateTo(title)}
-            />
-            <ArticleView
-              title={game.article.title}
-              html={game.article.html}
-              disabled={Boolean(lockedRound) || game.loading || Boolean(snapshot?.completed)}
-              highlightQuery={linkQuery}
-              onNavigate={(title) => void game.navigateTo(title)}
-              onBlocked={setToast}
-            />
-          </>
+          <ArticleView
+            title={game.article.title}
+            html={game.article.html}
+            disabled={Boolean(lockedRound) || game.loading || Boolean(snapshot?.completed)}
+            highlightQuery={linkQuery}
+            activeMatchIndex={matchIndex}
+            onMatchCount={setMatchCount}
+            onNavigate={(title) => void game.navigateTo(title)}
+            onBlocked={setToast}
+          />
         )}
       </main>
+
+      {snapshot && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-3">
+          <div className="pointer-events-auto w-[min(618px,100%)]">
+            <LinkFinder
+              disabled={Boolean(lockedRound) || game.loading || snapshot.completed}
+              query={linkQuery}
+              matchCount={matchCount}
+              matchIndex={matchIndex}
+              onQuery={updateLinkQuery}
+              onPrev={() => stepMatch(-1)}
+              onNext={() => stepMatch(1)}
+            />
+          </div>
+        </div>
+      )}
 
       <HowToPlayModal open={howToOpen} onClose={closeHowTo} />
       <StatsModal

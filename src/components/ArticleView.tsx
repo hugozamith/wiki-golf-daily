@@ -6,6 +6,8 @@ type ArticleViewProps = {
   html: string
   disabled?: boolean
   highlightQuery?: string
+  activeMatchIndex?: number
+  onMatchCount?: (count: number) => void
   onNavigate: (title: string) => void
   onBlocked: (message: string) => void
 }
@@ -15,6 +17,8 @@ export function ArticleView({
   html,
   disabled,
   highlightQuery = '',
+  activeMatchIndex = 0,
+  onMatchCount,
   onNavigate,
   onBlocked,
 }: ArticleViewProps) {
@@ -24,13 +28,25 @@ export function ArticleView({
     const root = bodyRef.current
     if (!root) return
     const needle = highlightQuery.trim().toLocaleLowerCase('en-US')
+    const hits: HTMLAnchorElement[] = []
+
     root.querySelectorAll('a.wiki-link').forEach((anchor) => {
-      const linkTitle = (anchor.getAttribute('data-wiki-title') ?? '').toLocaleLowerCase('en-US')
-      const text = (anchor.textContent ?? '').toLocaleLowerCase('en-US')
+      const link = anchor as HTMLAnchorElement
+      const linkTitle = (link.getAttribute('data-wiki-title') ?? '').toLocaleLowerCase('en-US')
+      const text = (link.textContent ?? '').toLocaleLowerCase('en-US')
       const hit = Boolean(needle) && (linkTitle.includes(needle) || text.includes(needle))
-      anchor.classList.toggle('wiki-link-hit', hit)
+      link.classList.toggle('wiki-link-hit', hit)
+      link.classList.remove('wiki-link-current')
+      if (hit) hits.push(link)
     })
-  }, [highlightQuery, html])
+
+    onMatchCount?.(hits.length)
+
+    if (hits.length === 0) return
+    const current = hits[((activeMatchIndex % hits.length) + hits.length) % hits.length]
+    current.classList.add('wiki-link-current')
+    current.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, [highlightQuery, html, activeMatchIndex, onMatchCount])
 
   return (
     <article className="wiki-article brutal p-4 sm:p-6">

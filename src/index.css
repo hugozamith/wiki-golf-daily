@@ -245,6 +245,18 @@ body {
   color: var(--chip-ink);
 }
 
+.wiki-body a.wiki-link-current,
+.wiki-body a.wiki-link-current * {
+  background: #facc15;
+  color: var(--chip-ink);
+  outline: 3px solid var(--border);
+}
+
+.wiki-body a.wiki-link-current {
+  scroll-margin-top: 9rem;
+  scroll-margin-bottom: 6.5rem;
+}
+
 .wiki-body a.wiki-link-missing,
 .wiki-body .wiki-blocked,
 .wiki-body .wiki-external {
