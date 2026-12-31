@@ -23,11 +23,19 @@ export function ArticleView({
   onBlocked,
 }: ArticleViewProps) {
   const bodyRef = useRef<HTMLDivElement>(null)
+  const previousQueryRef = useRef(highlightQuery)
+  const previousHtmlRef = useRef(html)
 
   useEffect(() => {
     const root = bodyRef.current
     if (!root) return
+    const previousQuery = previousQueryRef.current
+    const htmlChanged = previousHtmlRef.current !== html
+    previousQueryRef.current = highlightQuery
+    previousHtmlRef.current = html
+
     const needle = highlightQuery.trim().toLocaleLowerCase('en-US')
+    const deleting = highlightQuery.length < previousQuery.length
     const hits: HTMLAnchorElement[] = []
 
     root.querySelectorAll('a.wiki-link').forEach((anchor) => {
@@ -42,9 +50,24 @@ export function ArticleView({
 
     onMatchCount?.(hits.length)
 
-    if (hits.length === 0) return
+    if (!needle) {
+      if (previousQuery.length > 0 || htmlChanged) {
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+      }
+      return
+    }
+
+    if (hits.length === 0) {
+      if (deleting) window.scrollTo({ top: 0, behavior: 'smooth' })
+      return
+    }
+
     const current = hits[((activeMatchIndex % hits.length) + hits.length) % hits.length]
     current.classList.add('wiki-link-current')
+    if (deleting) {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      return
+    }
     current.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }, [highlightQuery, html, activeMatchIndex, onMatchCount])
 

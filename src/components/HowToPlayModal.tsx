@@ -47,10 +47,11 @@ export function HowToPlayModal({ open, onClose }: HowToPlayModalProps) {
             the rest. If the bar hits zero, time is up.
           </li>
           <li className="border-[3px] border-ink bg-paper p-3">
-            <span className="font-display font-bold">4.</span> Use Find a link,
-            or Ctrl+F, to jump through matching links on the current page.
-            Article facts stay folded until you open them. Past editions live
-            in the archive and do not change your streak.
+            <span className="font-display font-bold">4.</span> Start typing, or
+            press Ctrl+F, to find links on the current page. Delete characters
+            to scroll back to the top. Article facts stay folded until you open
+            them. Past editions live in the archive and do not change your
+            streak.
           </li>
         </ol>
         <button
