@@ -697,6 +697,9 @@ function cleanInfoboxes(root: HTMLElement): void {
 function wrapWideTables(root: HTMLElement): void {
   root.querySelectorAll('table').forEach((table) => {
     if (table.classList.contains('wiki-infobox')) return
+    if (table.closest('.wiki-infobox, .wiki-infobox-panel')) return
+    if (table.getAttribute('role') === 'presentation') return
+    if (table.classList.contains('col-begin')) return
     if (table.parentElement?.classList.contains('wiki-table-scroll')) return
     const wrap = root.ownerDocument.createElement('div')
     wrap.className = 'wiki-table-scroll'

@@ -34,7 +34,7 @@ export function Hud({ start, target }: HudProps) {
 
   return (
     <div className="sticky top-[6.35rem] z-30 border-b-[3px] border-ink bg-paper">
-      <div className="mx-auto flex max-w-5xl flex-col gap-2 px-3 py-2">
+      <div className="mx-auto flex max-w-6xl flex-col gap-2 px-3 py-2">
         <div className="flex items-center gap-2">
           <div className="flex min-w-0 flex-1 flex-wrap items-center justify-center gap-2">
             <span className="max-w-full border-[3px] border-ink bg-card px-2 py-0.5 text-sm font-semibold break-words shadow-[3px_3px_0px_var(--shadow)]">

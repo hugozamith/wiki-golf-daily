@@ -37,7 +37,7 @@ export function Header({
 
   return (
     <header className="sticky top-[2.65rem] z-30 border-b-[3px] border-ink bg-paper">
-      <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3 py-2">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2">
         <button
           type="button"
           onClick={onMenu}

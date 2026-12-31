@@ -303,11 +303,12 @@ body {
 }
 
 .wiki-body table {
-  width: max-content;
+  width: 100%;
   max-width: none;
   border-collapse: collapse;
   background: var(--card);
   color: var(--ink);
+  float: none;
 }
 
 .wiki-table-scroll {
@@ -319,6 +320,8 @@ body {
 }
 
 .wiki-table-scroll table {
+  width: max-content;
+  min-width: 100%;
   margin: 0;
 }
 
@@ -370,6 +373,23 @@ body {
   border: 2px solid var(--border);
   padding: 0.35rem 0.5rem;
   vertical-align: top;
+  overflow-wrap: break-word;
+}
+
+.wiki-body table[role="presentation"],
+.wiki-body table.col-begin {
+  width: auto;
+  max-width: 100%;
+  background: transparent;
+}
+
+.wiki-body table[role="presentation"] th,
+.wiki-body table[role="presentation"] td,
+.wiki-body table.col-begin th,
+.wiki-body table.col-begin td {
+  border: 0;
+  padding: 0.15rem 0.6rem 0.15rem 0;
+  background: transparent;
 }
 
 .wiki-body .hatnote {

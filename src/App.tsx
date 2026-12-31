@@ -224,7 +224,7 @@ export default function App() {
         </>
       )}
 
-      <main className="mx-auto max-w-3xl px-4 py-4 pb-28">
+      <main className="mx-auto max-w-6xl px-4 py-4 pb-28">
         {lockedRound && !resultOpen && (
           <div className="brutal-accent mb-4 flex items-center justify-between gap-3 bg-[#FACC15] px-4 py-3 text-sm font-semibold">
             <span>{lockedMessage}</span>

@@ -11,7 +11,7 @@ export function Breadcrumbs({ path, disabled = false, onNavigate }: BreadcrumbsP
 
   return (
     <div className="border-b-[3px] border-ink bg-paper">
-      <div className="mx-auto flex max-w-5xl items-center gap-2 overflow-x-auto px-3 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto px-3 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {path.map((step, index) => {
           const current = index === path.length - 1
           const clickable = Boolean(onNavigate) && !disabled && !current
