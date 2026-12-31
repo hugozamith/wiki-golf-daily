@@ -40,10 +40,15 @@ export function hashString(value: string): number {
 /** Keep already published editions stable if the pair list grows later. */
 export const PAIRSET_SWITCH_DATE = '2026-12-31'
 export const LEGACY_PAIR_COUNT = 91
+export const PAIRSET_EXPAND_DATE = '2027-01-01'
+export const PREVIOUS_PAIR_COUNT = 266
 
 function pairsForDate(dateKey: string): DailyPair[] {
   if (dateKey < PAIRSET_SWITCH_DATE) {
     return DAILY_PAIRS.slice(0, LEGACY_PAIR_COUNT)
+  }
+  if (dateKey < PAIRSET_EXPAND_DATE) {
+    return DAILY_PAIRS.slice(0, PREVIOUS_PAIR_COUNT)
   }
   return DAILY_PAIRS
 }
