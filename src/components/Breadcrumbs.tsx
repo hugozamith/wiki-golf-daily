@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef } from 'react'
+
 type BreadcrumbsProps = {
   path: string[]
   disabled?: boolean
@@ -7,11 +9,22 @@ type BreadcrumbsProps = {
 const TAPES = ['bg-[#FF2E93]', 'bg-[#B8FF00]', 'bg-[#00E5FF]', 'bg-[#FF6B00]', 'bg-[#FACC15]']
 
 export function Breadcrumbs({ path, disabled = false, onNavigate }: BreadcrumbsProps) {
+  const scrollerRef = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    const scroller = scrollerRef.current
+    if (!scroller) return
+    scroller.scrollLeft = scroller.scrollWidth
+  }, [path])
+
   if (path.length === 0) return null
 
   return (
     <div className="border-b-[3px] border-ink bg-paper">
-      <div className="mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto px-3 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div
+        ref={scrollerRef}
+        className="mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto px-3 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
         {path.map((step, index) => {
           const current = index === path.length - 1
           const clickable = Boolean(onNavigate) && !disabled && !current
