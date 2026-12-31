@@ -96,6 +96,12 @@ body {
   color: var(--ink);
 }
 
+.spoiler-blur {
+  filter: blur(8px);
+  user-select: none;
+  pointer-events: none;
+}
+
 .btn-brutal {
   border: 3px solid var(--border);
   background: var(--card);

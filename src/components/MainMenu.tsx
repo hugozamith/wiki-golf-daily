@@ -10,7 +10,12 @@ import { runScore, sumRunScores, tierFromDailyScore } from '../lib/score'
 import { simulateDailyField, standingForScore } from '../lib/standings'
 import { TIER_FLAVOR, TIERS } from '../lib/tiers'
 import type { Theme } from '../lib/theme'
-import { loadDailyRecord, loadDailySet, firstIncompleteRunIndex } from '../services/storage'
+import {
+  dailySetMatchesPairs,
+  firstIncompleteRunIndex,
+  loadDailyRecord,
+  loadDailySet,
+} from '../services/storage'
 import type { PlayerStats, RunSummary, TierId } from '../types'
 import { StandingsChart } from './StandingsChart'
 
@@ -127,6 +132,17 @@ function completedStandings(): {
   }
 }
 
+function revealedRunCount(): number {
+  const dateKey = getLocalDateKey()
+  const pairs = getDailyPairs(dateKey)
+  if (pairs.length <= 1) return pairs.length
+
+  const saved = loadDailySet(dateKey)
+  if (!saved || !dailySetMatchesPairs(saved, pairs)) return 1
+  if (saved.completed) return pairs.length
+  return firstIncompleteRunIndex(saved) + 1
+}
+
 function TierPill({ tier }: { tier: TierId }) {
   return (
     <span
@@ -157,6 +173,7 @@ export function MainMenu({
     ? standingForScore(standings.score, simulateDailyField(dateKey, pairs.length))
     : null
   const finished = Boolean(standings && field)
+  const revealedRuns = revealedRunCount()
 
   return (
     <div className="min-h-screen text-ink">
@@ -225,10 +242,11 @@ export function MainMenu({
             <ul className="mt-3 space-y-2">
               {pairs.map((pair, index) => {
                 const run = standings?.runs[index]
+                const hidden = index >= revealedRuns
                 return (
                   <li
-                    key={`${pair.start}-${pair.target}`}
-                    className="flex items-center justify-between gap-3 border-[3px] border-ink bg-paper px-3 py-2"
+                    key={`run-${index + 1}`}
+                    className="flex items-center justify-between gap-3 overflow-hidden border-[3px] border-ink bg-paper px-3 py-2"
                   >
                     <span className="min-w-0">
                       {pairs.length > 1 && (
@@ -236,9 +254,19 @@ export function MainMenu({
                           Run {index + 1}
                         </span>
                       )}
-                      <span className="font-display block text-lg font-bold uppercase tracking-tight">
+                      <span
+                        className={`font-display block text-lg font-bold uppercase tracking-tight ${
+                          hidden ? 'spoiler-blur' : ''
+                        }`}
+                        aria-hidden={hidden}
+                      >
                         {pair.start} <span aria-hidden="true">➔</span> {pair.target}
                       </span>
+                      {hidden && (
+                        <span className="sr-only">
+                          Hidden until you reach this run
+                        </span>
+                      )}
                     </span>
                     {run && (
                       <span className="flex shrink-0 items-center gap-2">
