@@ -12,7 +12,7 @@ type HeaderProps = {
   onStats: () => void
   onArchive: () => void
   onTraining: () => void
-  onDaily: () => void
+  onMenu: () => void
   onToggleTheme: () => void
 }
 
@@ -25,7 +25,7 @@ export function Header({
   onStats,
   onArchive,
   onTraining,
-  onDaily,
+  onMenu,
   onToggleTheme,
 }: HeaderProps) {
   const subtitle =
@@ -38,7 +38,7 @@ export function Header({
   return (
     <header className="sticky top-[2.65rem] z-30 border-b-[3px] border-ink bg-paper">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3 py-2">
-        <button type="button" onClick={onDaily} className="flex min-w-0 items-center gap-2 text-left">
+        <button type="button" onClick={onMenu} className="flex min-w-0 items-center gap-2 text-left">
           <span className="accent-chip flex h-9 w-9 shrink-0 items-center justify-center border-[3px] border-ink bg-[#FF2E93] text-base shadow-[3px_3px_0px_var(--shadow)]">
             ⛳
           </span>

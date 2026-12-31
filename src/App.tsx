@@ -7,6 +7,7 @@ import { Header } from './components/Header'
 import { HowToPlayModal } from './components/HowToPlayModal'
 import { Hud } from './components/Hud'
 import { LinkFinder } from './components/LinkFinder'
+import { MainMenu } from './components/MainMenu'
 import { StatsModal } from './components/StatsModal'
 import { TimeoutModal } from './components/TimeoutModal'
 import { TimerBar } from './components/TimerBar'
@@ -17,12 +18,13 @@ import { useOptimalPath } from './hooks/useOptimalPath'
 import { useTheme } from './hooks/useTheme'
 import { getDayNumber, getLocalDateKey } from './lib/daily'
 import { buildShareText, copyText } from './lib/share'
-import { hasSeenHowTo, markHowToSeen } from './services/storage'
+import { markHowToSeen } from './services/storage'
 
 export default function App() {
   const game = useGame()
   const { theme, toggle: toggleTheme } = useTheme()
-  const [howToOpen, setHowToOpen] = useState(() => !hasSeenHowTo())
+  const [screen, setScreen] = useState<'menu' | 'game'>('menu')
+  const [howToOpen, setHowToOpen] = useState(false)
   const [statsOpen, setStatsOpen] = useState(false)
   const [archiveOpen, setArchiveOpen] = useState(false)
   const [linkQuery, setLinkQuery] = useState('')
@@ -72,9 +74,36 @@ export default function App() {
     setHowToOpen(false)
   }
 
-  const playDate = (dateKey: string) => {
+  const enterGame = () => {
+    setScreen('game')
     setArchiveOpen(false)
     setStatsOpen(false)
+    setHowToOpen(false)
+  }
+
+  const goToMenu = () => {
+    if (victoryKey) setDismissedVictoryKey(victoryKey)
+    setArchiveOpen(false)
+    setStatsOpen(false)
+    setHowToOpen(false)
+    game.resetToMenu()
+    setScreen('menu')
+  }
+
+  const playDaily = () => {
+    enterGame()
+    if (victoryKey) setDismissedVictoryKey(victoryKey)
+    void game.bootDaily()
+  }
+
+  const playTraining = () => {
+    enterGame()
+    if (victoryKey) setDismissedVictoryKey(victoryKey)
+    void game.startTraining(currentPair(snapshot))
+  }
+
+  const playDate = (dateKey: string) => {
+    enterGame()
     if (victoryKey) setDismissedVictoryKey(victoryKey)
     void game.bootArchive(dateKey)
   }
@@ -129,6 +158,35 @@ export default function App() {
     )
   }, [game])
 
+  if (screen === 'menu') {
+    return (
+      <div className="min-h-screen bg-paper text-ink">
+        <MainMenu
+          theme={theme}
+          onPlayDaily={playDaily}
+          onTraining={playTraining}
+          onArchive={() => setArchiveOpen(true)}
+          onStats={() => setStatsOpen(true)}
+          onHowTo={() => setHowToOpen(true)}
+          onToggleTheme={toggleTheme}
+        />
+        <HowToPlayModal open={howToOpen} onClose={closeHowTo} />
+        <StatsModal
+          open={statsOpen}
+          stats={game.stats}
+          onClose={() => setStatsOpen(false)}
+          onPlayDate={playDate}
+        />
+        <ArchiveModal
+          open={archiveOpen}
+          onClose={() => setArchiveOpen(false)}
+          onPlay={playDate}
+        />
+        <Toast message={toast} />
+      </div>
+    )
+  }
+
   return (
     <div className="min-h-screen bg-paper text-ink">
       {snapshot && (
@@ -147,14 +205,8 @@ export default function App() {
         onHowTo={() => setHowToOpen(true)}
         onStats={() => setStatsOpen(true)}
         onArchive={() => setArchiveOpen(true)}
-        onTraining={() => {
-          if (victoryKey) setDismissedVictoryKey(victoryKey)
-          void game.startTraining(currentPair(snapshot))
-        }}
-        onDaily={() => {
-          if (victoryKey) setDismissedVictoryKey(victoryKey)
-          void game.bootDaily()
-        }}
+        onTraining={playTraining}
+        onMenu={goToMenu}
       />
 
       {snapshot && (
@@ -241,10 +293,8 @@ export default function App() {
           onClose={() => {
             if (victoryKey) setDismissedVictoryKey(victoryKey)
           }}
-          onTraining={() => {
-            if (victoryKey) setDismissedVictoryKey(victoryKey)
-            void game.startTraining(currentPair(snapshot))
-          }}
+          onTraining={playTraining}
+          onMenu={goToMenu}
         />
       )}
       {snapshot && (
@@ -255,10 +305,8 @@ export default function App() {
           onClose={() => {
             if (victoryKey) setDismissedVictoryKey(victoryKey)
           }}
-          onTraining={() => {
-            if (victoryKey) setDismissedVictoryKey(victoryKey)
-            void game.startTraining(currentPair(snapshot))
-          }}
+          onTraining={playTraining}
+          onMenu={goToMenu}
         />
       )}
       <Toast message={toast} />

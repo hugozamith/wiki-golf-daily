@@ -47,7 +47,7 @@ function savedMatchesPair(saved: DailyRecord, pair: DailyPair): boolean {
 export function useGame() {
   const [snapshot, setSnapshot] = useState<GameSnapshot | null>(null)
   const [article, setArticle] = useState<WikiArticle | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [stats, setStats] = useState<PlayerStats>(() => loadStats())
   const [now, setNow] = useState(() => Date.now())
@@ -566,9 +566,15 @@ export function useGame() {
     await loadIntoGame(title)
   }, [bootDaily, loadIntoGame])
 
-  useEffect(() => {
-    void bootDaily()
-  }, [bootDaily])
+  const resetToMenu = useCallback(() => {
+    requestRef.current += 1
+    pauseStartedAtRef.current = null
+    setPauseStartedAt(null)
+    commitSnapshot(null)
+    setArticle(null)
+    setLoading(false)
+    setError(null)
+  }, [commitSnapshot])
 
   useEffect(() => {
     const onVisible = () => {
@@ -598,6 +604,7 @@ export function useGame() {
     startTraining,
     bootDaily,
     bootArchive,
+    resetToMenu,
   }
 }
 

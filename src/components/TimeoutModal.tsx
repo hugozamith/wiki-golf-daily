@@ -11,6 +11,7 @@ type TimeoutModalProps = {
   optimal: OptimalPathState
   onClose: () => void
   onTraining: () => void
+  onMenu: () => void
 }
 
 export function TimeoutModal({
@@ -19,6 +20,7 @@ export function TimeoutModal({
   optimal,
   onClose,
   onTraining,
+  onMenu,
 }: TimeoutModalProps) {
   if (!open) return null
 
@@ -75,6 +77,13 @@ export function TimeoutModal({
           className="btn-brutal btn-lime mt-6 w-full px-4 py-2.5 text-sm"
         >
           Play training mode
+        </button>
+        <button
+          type="button"
+          onClick={onMenu}
+          className="btn-brutal mt-3 w-full px-4 py-2.5 text-sm"
+        >
+          Main menu
         </button>
       </div>
     </div>

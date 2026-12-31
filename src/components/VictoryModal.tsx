@@ -16,6 +16,7 @@ type VictoryModalProps = {
   onShare: () => void
   onClose: () => void
   onTraining: () => void
+  onMenu: () => void
 }
 
 export function VictoryModal({
@@ -26,6 +27,7 @@ export function VictoryModal({
   onShare,
   onClose,
   onTraining,
+  onMenu,
 }: VictoryModalProps) {
   if (!open) return null
 
@@ -91,6 +93,13 @@ export function VictoryModal({
             Play training mode
           </button>
         )}
+        <button
+          type="button"
+          onClick={onMenu}
+          className="btn-brutal mt-3 w-full px-4 py-2.5 text-sm"
+        >
+          Main menu
+        </button>
       </div>
     </div>
   )
