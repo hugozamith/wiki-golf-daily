@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 
 type BreadcrumbsProps = {
   path: string[]
@@ -10,12 +10,54 @@ const TAPES = ['bg-[#FF2E93]', 'bg-[#B8FF00]', 'bg-[#00E5FF]', 'bg-[#FF6B00]', '
 
 export function Breadcrumbs({ path, disabled = false, onNavigate }: BreadcrumbsProps) {
   const scrollerRef = useRef<HTMLDivElement>(null)
+  const dragRef = useRef({ active: false, startX: 0, startScroll: 0, moved: false })
+  const [overflowing, setOverflowing] = useState(false)
 
   useLayoutEffect(() => {
     const scroller = scrollerRef.current
     if (!scroller) return
-    scroller.scrollLeft = scroller.scrollWidth
+
+    const update = () => {
+      const overflow = scroller.scrollWidth - scroller.clientWidth
+      const nextOverflowing = overflow > 2
+      setOverflowing(nextOverflowing)
+      scroller.scrollLeft = nextOverflowing ? overflow : 0
+    }
+
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(scroller)
+    return () => observer.disconnect()
   }, [path])
+
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    const scroller = scrollerRef.current
+    if (!scroller || event.button !== 0) return
+    if (scroller.scrollWidth - scroller.clientWidth <= 2) return
+    dragRef.current = {
+      active: true,
+      startX: event.clientX,
+      startScroll: scroller.scrollLeft,
+      moved: false,
+    }
+    scroller.setPointerCapture(event.pointerId)
+  }
+
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const scroller = scrollerRef.current
+    if (!scroller || !dragRef.current.active) return
+    const delta = event.clientX - dragRef.current.startX
+    if (Math.abs(delta) > 4) dragRef.current.moved = true
+    scroller.scrollLeft = dragRef.current.startScroll - delta
+  }
+
+  const endDrag = (event: PointerEvent<HTMLDivElement>) => {
+    const scroller = scrollerRef.current
+    if (scroller?.hasPointerCapture(event.pointerId)) {
+      scroller.releasePointerCapture(event.pointerId)
+    }
+    dragRef.current.active = false
+  }
 
   if (path.length === 0) return null
 
@@ -23,7 +65,21 @@ export function Breadcrumbs({ path, disabled = false, onNavigate }: BreadcrumbsP
     <div className="border-b-[3px] border-ink bg-paper">
       <div
         ref={scrollerRef}
-        className="mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto px-3 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onClickCapture={(event) => {
+          if (!dragRef.current.moved) return
+          event.preventDefault()
+          event.stopPropagation()
+          dragRef.current.moved = false
+        }}
+        className={`flex w-full items-center gap-2 overflow-x-auto px-4 py-3 ${
+          overflowing
+            ? 'cursor-grab active:cursor-grabbing [scrollbar-width:thin]'
+            : '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
+        }`}
       >
         {path.map((step, index) => {
           const current = index === path.length - 1
