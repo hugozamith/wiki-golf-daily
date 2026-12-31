@@ -20,6 +20,16 @@ export type ResolvedTitle = {
   pageid: number
 }
 
+export type RunSummary = {
+  start: string
+  target: string
+  clicks: number
+  remainingMs: number
+  timedOut: boolean
+  tier: TierId
+  score: number
+}
+
 export type HistoryEntry = {
   date: string
   dayNumber: number
@@ -31,6 +41,9 @@ export type HistoryEntry = {
   elapsedMs: number
   remainingMs?: number
   timedOut?: boolean
+  finalScore?: number
+  runCount?: number
+  runs?: RunSummary[]
 }
 
 export type PlayerStats = {
@@ -39,6 +52,7 @@ export type PlayerStats = {
   maxStreak: number
   bestClicks: number | null
   bestTier: TierId | null
+  bestScore: number | null
   lastCompletedDate: string | null
   history: HistoryEntry[]
 }
@@ -64,6 +78,36 @@ export type DailyRecord = {
   tier: TierId | null
 }
 
+export type RunRecord = {
+  start: string
+  target: string
+  par: number
+  resolvedStart: string
+  resolvedTarget: string
+  targetPageId: number
+  path: string[]
+  clicks: number
+  startedAt: number | null
+  finishedAt: number | null
+  elapsedMs: number
+  remainingMs: number
+  penaltyMs: number
+  pausedMs: number
+  timedOut: boolean
+  completed: boolean
+  tier: TierId | null
+}
+
+export type DailySetRecord = {
+  version: 2
+  date: string
+  dayNumber: number
+  runs: RunRecord[]
+  completed: boolean
+  finalScore: number | null
+  finalTier: TierId | null
+}
+
 export type GameSnapshot = {
   mode: GameMode
   dateKey: string
@@ -85,4 +129,6 @@ export type GameSnapshot = {
   timedOut: boolean
   completed: boolean
   tier: TierId | null
+  runIndex: number
+  runCount: number
 }

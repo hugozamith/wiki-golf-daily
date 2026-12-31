@@ -13,8 +13,10 @@ type VictoryModalProps = {
   snapshot: GameSnapshot
   stats: PlayerStats
   optimal: OptimalPathState
+  dailyScore?: number | null
   onShare: () => void
   onClose: () => void
+  onNextRun?: () => void
   onTraining: () => void
   onMenu: () => void
 }
@@ -24,8 +26,10 @@ export function VictoryModal({
   snapshot,
   stats,
   optimal,
+  dailyScore = null,
   onShare,
   onClose,
+  onNextRun,
   onTraining,
   onMenu,
 }: VictoryModalProps) {
@@ -58,6 +62,12 @@ export function VictoryModal({
           <p className="mt-4 text-center text-base font-semibold">
             {snapshot.start} ➔ {snapshot.target}
           </p>
+          {snapshot.runCount > 1 && (
+            <p className="font-mono mt-2 text-center text-[11px] font-bold uppercase tracking-wide">
+              Run {snapshot.runIndex + 1} of {snapshot.runCount}
+              {dailyScore != null ? ` · Daily score ${dailyScore}` : ''}
+            </p>
+          )}
         </div>
 
         <div className={`mt-5 grid gap-3 ${snapshot.mode === 'daily' ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
@@ -84,7 +94,16 @@ export function VictoryModal({
           Share Result
         </button>
 
-        {snapshot.mode !== 'training' && (
+        {onNextRun && snapshot.runIndex + 1 < snapshot.runCount && (
+          <button
+            type="button"
+            onClick={onNextRun}
+            className="btn-brutal btn-lime mt-3 w-full px-4 py-2.5 text-sm"
+          >
+            Next run · {snapshot.runIndex + 2} of {snapshot.runCount}
+          </button>
+        )}
+        {snapshot.mode !== 'training' && snapshot.runIndex + 1 >= snapshot.runCount && (
           <button
             type="button"
             onClick={onTraining}
@@ -98,7 +117,9 @@ export function VictoryModal({
           onClick={onMenu}
           className="btn-brutal mt-3 w-full px-4 py-2.5 text-sm"
         >
-          Main menu
+          {snapshot.mode === 'daily' && snapshot.runIndex + 1 >= snapshot.runCount && snapshot.runCount > 1
+            ? 'See standings'
+            : 'Main menu'}
         </button>
       </div>
     </div>

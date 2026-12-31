@@ -15,6 +15,15 @@ export type SharePayload = {
   tier?: TierId | null
   training?: boolean
   archive?: boolean
+  runIndex?: number
+  runCount?: number
+  dailyScore?: number | null
+  runs?: Array<{
+    start: string
+    target: string
+    score: number
+    timedOut: boolean
+  }>
 }
 
 export function getShareUrl(): string {
@@ -36,14 +45,32 @@ export function buildShareText(payload: SharePayload): string {
       : `⛳ WIKI-GOLF DAILY #${payload.dayNumber}`
 
   const url = getShareUrl()
+  if (payload.dailyScore != null && payload.runs && payload.runs.length > 1) {
+    return [
+      header,
+      tierShareLine(tier),
+      `🏆 Daily score ${payload.dailyScore}`,
+      ...payload.runs.map(
+        (run, index) =>
+          `${index + 1}. ${run.start} ➔ ${run.target} · ${run.timedOut ? 'time up' : `${run.score} pts`}`,
+      ),
+      `Play at: ${url}`,
+    ].join('\n')
+  }
+
   const timeLine = payload.timedOut
     ? '⏱️ Time ran out'
     : payload.remainingMs != null
       ? `⏱️ ${formatClock(payload.remainingMs)} left`
       : `⏱️ ${formatClock(payload.elapsedMs)}`
+  const runLine =
+    payload.runCount && payload.runCount > 1
+      ? `Run ${(payload.runIndex ?? 0) + 1}/${payload.runCount}`
+      : null
   return [
     header,
     tierShareLine(tier),
+    ...(runLine ? [runLine] : []),
     `🎯 ${payload.start} ➔ ${payload.target}`,
     `🏌️ ${pluralClicks(payload.clicks)} | ${timeLine}`,
     buildTrail(payload.clicks),

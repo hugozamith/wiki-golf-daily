@@ -7,6 +7,8 @@ type HeaderProps = {
   dayNumber: number
   dateKey: string
   mode: GameMode
+  runIndex?: number
+  runCount?: number
   theme: Theme
   onHowTo: () => void
   onStats: () => void
@@ -20,6 +22,8 @@ export function Header({
   dayNumber,
   dateKey,
   mode,
+  runIndex = 0,
+  runCount = 1,
   theme,
   onHowTo,
   onStats,
@@ -28,12 +32,13 @@ export function Header({
   onMenu,
   onToggleTheme,
 }: HeaderProps) {
+  const runLabel = runCount > 1 ? ` · Run ${runIndex + 1}/${runCount}` : ''
   const subtitle =
     mode === 'training'
       ? 'Training mode'
       : mode === 'archive'
-        ? `Archive · Edition #${dayNumber}`
-        : `Edition #${dayNumber} · ${formatDisplayDate(dateKey)}`
+        ? `Archive · Edition #${dayNumber}${runLabel}`
+        : `Edition #${dayNumber} · ${formatDisplayDate(dateKey)}${runLabel}`
 
   return (
     <header className="sticky top-[2.65rem] z-30 border-b-[3px] border-ink bg-paper">

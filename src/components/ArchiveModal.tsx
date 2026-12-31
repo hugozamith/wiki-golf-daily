@@ -1,14 +1,15 @@
 import { X } from 'lucide-react'
 import {
   formatDisplayDate,
-  getDailyPair,
+  getDailyPairs,
   getDayNumber,
   getLocalDateKey,
+  isTripleRunDate,
   LAUNCH_DATE,
   listDateKeys,
 } from '../lib/daily'
 import { TIERS } from '../lib/tiers'
-import { loadDailyRecord } from '../services/storage'
+import { loadDailyRecord, loadDailySet } from '../services/storage'
 
 type ArchiveModalProps = {
   open: boolean
@@ -50,9 +51,12 @@ export function ArchiveModal({ open, onClose, onPlay }: ArchiveModalProps) {
 
         <ul className="space-y-2">
           {dates.map((dateKey) => {
-            const pair = getDailyPair(dateKey)
-            const record = loadDailyRecord(dateKey)
-            const played = Boolean(record?.completed)
+            const pairs = getDailyPairs(dateKey)
+            const triple = isTripleRunDate(dateKey)
+            const set = triple ? loadDailySet(dateKey) : null
+            const record = triple ? null : loadDailyRecord(dateKey)
+            const played = triple ? Boolean(set?.completed) : Boolean(record?.completed)
+            const tier = triple ? set?.finalTier : record?.tier
             const isToday = dateKey === today
             return (
               <li key={dateKey}>
@@ -67,12 +71,17 @@ export function ArchiveModal({ open, onClose, onPlay }: ArchiveModalProps) {
                       {isToday ? ' · Today' : ''}
                     </span>
                     <span className="mt-1 block text-sm font-semibold">
-                      {pair.start} → {pair.target}
+                      {pairs.map((pair) => `${pair.start} → ${pair.target}`).join(' · ')}
                     </span>
+                    {triple && set?.finalScore != null && (
+                      <span className="font-mono mt-1 block text-xs font-bold">
+                        Score {set.finalScore}
+                      </span>
+                    )}
                   </span>
                   <span className="font-mono shrink-0 text-xs font-bold uppercase">
-                    {played && record?.tier
-                      ? `${record.tier} · ${TIERS[record.tier].shortTitle}`
+                    {played && tier
+                      ? `${tier} · ${TIERS[tier].shortTitle}`
                       : 'Play'}
                   </span>
                 </button>

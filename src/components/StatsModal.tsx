@@ -3,12 +3,13 @@ import {
   formatDisplayDate,
   getDayNumber,
   getLocalDateKey,
+  isTripleRunDate,
   LAUNCH_DATE,
   listDateKeys,
 } from '../lib/daily'
 import { formatClock } from '../lib/format'
 import { TIERS } from '../lib/tiers'
-import { loadDailyRecord } from '../services/storage'
+import { loadDailyRecord, loadDailySet } from '../services/storage'
 import type { PlayerStats } from '../types'
 import { TierSticker } from './TierSticker'
 
@@ -31,6 +32,10 @@ export function StatsModal({ open, stats, onClose, onPlayDate }: StatsModalProps
     {
       label: 'Best clicks',
       value: stats.bestClicks === null ? '—' : `${stats.bestClicks}`,
+    },
+    {
+      label: 'Best score',
+      value: stats.bestScore === null ? '—' : `${stats.bestScore}`,
     },
   ]
 
@@ -81,9 +86,17 @@ export function StatsModal({ open, stats, onClose, onPlayDate }: StatsModalProps
           </p>
           <div className="grid grid-cols-7 gap-1.5">
             {dates.map((dateKey) => {
-              const record = loadDailyRecord(dateKey)
+              const triple = isTripleRunDate(dateKey)
+              const set = triple ? loadDailySet(dateKey) : null
+              const record = triple ? null : loadDailyRecord(dateKey)
               const history = stats.history.find((entry) => entry.date === dateKey)
-              const tier = record?.completed ? record.tier : history?.tier
+              const tier = triple
+                ? set?.completed
+                  ? set.finalTier
+                  : history?.tier
+                : record?.completed
+                  ? record.tier
+                  : history?.tier
               const day = Number(dateKey.slice(-2))
               return (
                 <button
@@ -127,9 +140,12 @@ export function StatsModal({ open, stats, onClose, onPlayDate }: StatsModalProps
                     </span>
                   </div>
                   <div className="mt-1 font-semibold">
-                    {entry.start} → {entry.target}
+                    {entry.runs && entry.runs.length > 1
+                      ? entry.runs.map((run) => `${run.start} → ${run.target}`).join(' · ')
+                      : `${entry.start} → ${entry.target}`}
                   </div>
                   <div className="font-mono text-xs">
+                    {entry.finalScore != null ? `Score ${entry.finalScore} · ` : ''}
                     {entry.clicks} clicks
                     {entry.timedOut
                       ? ' · time ran out'

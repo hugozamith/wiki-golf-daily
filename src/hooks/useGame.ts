@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  getDailyPair,
+  getDailyPairs,
   getDayNumber,
   getLocalDateKey,
   getRandomPair,
   isPlayableArchiveDate,
+  isTripleRunDate,
 } from '../lib/daily'
+import { runScore, sumRunScores, tierFromDailyScore } from '../lib/score'
 import { tierFromRecord } from '../lib/tiers'
 import {
   CLICK_PENALTY_MS,
@@ -16,9 +18,14 @@ import {
 } from '../lib/timer'
 import {
   applyDailyCompletion,
+  createDailySet,
+  dailySetMatchesPairs,
+  firstIncompleteRunIndex,
   loadDailyRecord,
+  loadDailySet,
   loadStats,
   saveDailyRecord,
+  saveDailySet,
 } from '../services/storage'
 import {
   WikiError,
@@ -30,8 +37,11 @@ import {
 import type {
   DailyPair,
   DailyRecord,
+  DailySetRecord,
   GameSnapshot,
+  HistoryEntry,
   PlayerStats,
+  RunRecord,
   WikiArticle,
 } from '../types'
 
@@ -42,6 +52,60 @@ function fallbackPenaltyMs(saved: { penaltyMs?: number; clicks: number }): numbe
 
 function savedMatchesPair(saved: DailyRecord, pair: DailyPair): boolean {
   return saved.start === pair.start && saved.target === pair.target
+}
+
+function runFromSnapshot(snapshot: GameSnapshot): RunRecord {
+  return {
+    start: snapshot.start,
+    target: snapshot.target,
+    par: snapshot.par,
+    resolvedStart: snapshot.resolvedStart,
+    resolvedTarget: snapshot.resolvedTarget,
+    targetPageId: snapshot.targetPageId,
+    path: snapshot.path,
+    clicks: snapshot.clicks,
+    startedAt: snapshot.startedAt,
+    finishedAt: snapshot.finishedAt,
+    elapsedMs: snapshot.elapsedMs,
+    remainingMs: snapshot.remainingMs,
+    penaltyMs: snapshot.penaltyMs,
+    pausedMs: snapshot.pausedMs,
+    timedOut: snapshot.timedOut,
+    completed: snapshot.completed,
+    tier: snapshot.tier,
+  }
+}
+
+function historyFromSet(set: DailySetRecord): HistoryEntry {
+  const runs = set.runs.map((run) => ({
+    start: run.start,
+    target: run.target,
+    clicks: run.clicks,
+    remainingMs: run.remainingMs,
+    timedOut: run.timedOut,
+    tier: run.tier ?? 'F',
+    score: runScore(run.remainingMs, run.timedOut),
+  }))
+  const clicks = set.runs.reduce((total, run) => total + run.clicks, 0)
+  const remainingMs = set.runs.reduce((total, run) => total + run.remainingMs, 0)
+  const elapsedMs = set.runs.reduce((total, run) => total + run.elapsedMs, 0)
+  const par = set.runs.reduce((total, run) => total + run.par, 0)
+  const finalScore = set.finalScore ?? sumRunScores(set.runs)
+  return {
+    date: set.date,
+    dayNumber: set.dayNumber,
+    start: set.runs[0]?.start ?? '',
+    target: set.runs[set.runs.length - 1]?.target ?? '',
+    clicks,
+    par,
+    tier: set.finalTier ?? tierFromDailyScore(finalScore, set.runs.length),
+    elapsedMs,
+    remainingMs,
+    timedOut: set.runs.every((run) => run.timedOut),
+    finalScore,
+    runCount: set.runs.length,
+    runs,
+  }
 }
 
 export function useGame() {
@@ -95,6 +159,30 @@ export function useGame() {
 
   const persistDaily = useCallback((next: GameSnapshot) => {
     if ((next.mode !== 'daily' && next.mode !== 'archive') || !next.startedAt) return
+
+    if (isTripleRunDate(next.dateKey)) {
+      const pairs = getDailyPairs(next.dateKey)
+      const stored = loadDailySet(next.dateKey)
+      const set =
+        stored && dailySetMatchesPairs(stored, pairs)
+          ? stored
+          : createDailySet(next.dateKey, next.dayNumber, pairs)
+      const runs = set.runs.map((run, index) =>
+        index === next.runIndex ? runFromSnapshot(next) : run,
+      )
+      const completed = runs.every((run) => run.completed)
+      const finalScore = completed ? sumRunScores(runs) : null
+      const finalTier = completed ? tierFromDailyScore(finalScore ?? 0, runs.length) : null
+      saveDailySet({
+        ...set,
+        runs,
+        completed,
+        finalScore,
+        finalTier,
+      })
+      return
+    }
+
     const record: DailyRecord = {
       date: next.dateKey,
       dayNumber: next.dayNumber,
@@ -175,20 +263,30 @@ export function useGame() {
       }
       persistDaily(next)
       if (current.mode === 'daily' && !current.completed) {
-        setStats(
-          applyDailyCompletion(current.dateKey, options.clicks, {
-            date: current.dateKey,
-            dayNumber: current.dayNumber,
-            start: current.start,
-            target: current.target,
-            clicks: options.clicks,
-            par: current.par,
-            tier,
-            elapsedMs: next.elapsedMs,
-            remainingMs: frozenRemaining,
-            timedOut: options.timedOut,
-          }),
-        )
+        if (isTripleRunDate(current.dateKey)) {
+          const set = loadDailySet(current.dateKey)
+          if (set?.completed) {
+            const entry = historyFromSet(set)
+            setStats(applyDailyCompletion(current.dateKey, entry.clicks, entry))
+          }
+        } else {
+          setStats(
+            applyDailyCompletion(current.dateKey, options.clicks, {
+              date: current.dateKey,
+              dayNumber: current.dayNumber,
+              start: current.start,
+              target: current.target,
+              clicks: options.clicks,
+              par: current.par,
+              tier,
+              elapsedMs: next.elapsedMs,
+              remainingMs: frozenRemaining,
+              timedOut: options.timedOut,
+              finalScore: runScore(frozenRemaining, options.timedOut),
+              runCount: 1,
+            }),
+          )
+        }
       }
       return next
     },
@@ -342,10 +440,197 @@ export function useGame() {
     [beginLoadPause, commitSnapshot, endLoadPause, finishIfNeeded],
   )
 
-  const bootDate = useCallback(
-    async (dateKey: string, mode: 'daily' | 'archive') => {
+  const restoreCompletedRun = useCallback(
+    async (
+      mode: 'daily' | 'archive',
+      dateKey: string,
+      dayNumber: number,
+      pair: DailyPair,
+      saved: {
+        par: number
+        path: string[]
+        clicks: number
+        startedAt: number | null
+        finishedAt: number | null
+        elapsedMs: number
+        remainingMs?: number
+        penaltyMs?: number
+        pausedMs?: number
+        timedOut?: boolean
+        tier?: unknown
+      },
+      startResolved: { title: string },
+      targetResolved: { title: string; pageid: number },
+      runIndex: number,
+      runCount: number,
+    ) => {
+      const remaining =
+        saved.remainingMs ??
+        Math.max(0, ROUND_DURATION_MS - (saved.elapsedMs || 0))
+      const restored: GameSnapshot = {
+        mode,
+        dateKey,
+        dayNumber,
+        start: pair.start,
+        target: pair.target,
+        par: saved.par || pair.par,
+        resolvedStart: startResolved.title,
+        resolvedTarget: targetResolved.title,
+        targetPageId: targetResolved.pageid,
+        path: saved.path,
+        clicks: saved.clicks,
+        startedAt: saved.startedAt,
+        finishedAt: saved.finishedAt,
+        elapsedMs: saved.elapsedMs,
+        remainingMs: remaining,
+        penaltyMs: fallbackPenaltyMs(saved),
+        pausedMs: saved.pausedMs ?? 0,
+        timedOut: Boolean(saved.timedOut),
+        completed: true,
+        tier: tierFromRecord({
+          tier: saved.tier,
+          remainingMs: remaining,
+          timedOut: Boolean(saved.timedOut),
+          clicks: saved.clicks,
+          par: saved.par || pair.par,
+        }),
+        runIndex,
+        runCount,
+      }
+      commitSnapshot(restored)
+      await loadIntoGame(saved.path[saved.path.length - 1] ?? pair.target)
+    },
+    [commitSnapshot, loadIntoGame],
+  )
+
+  const bootTripleDate = useCallback(
+    async (dateKey: string, mode: 'daily' | 'archive', requestedRun?: number) => {
       const dayNumber = getDayNumber(dateKey)
-      const pair = getDailyPair(dateKey)
+      const pairs = getDailyPairs(dateKey)
+      const stored = loadDailySet(dateKey)
+      const set =
+        stored && dailySetMatchesPairs(stored, pairs)
+          ? stored
+          : createDailySet(dateKey, dayNumber, pairs)
+      const runIndex =
+        requestedRun ??
+        (set.completed ? set.runs.length - 1 : firstIncompleteRunIndex(set))
+      const pair = pairs[runIndex]
+      const saved = set.runs[runIndex]
+
+      setLoading(true)
+      setError(null)
+      setArticle(null)
+      pauseStartedAtRef.current = null
+      setPauseStartedAt(null)
+
+      try {
+        const [startResolved, targetResolved] = await Promise.all([
+          resolveTitle(pair.start),
+          resolveTitle(pair.target),
+        ])
+
+        if (saved?.completed) {
+          await restoreCompletedRun(
+            mode,
+            dateKey,
+            dayNumber,
+            pair,
+            saved,
+            startResolved,
+            targetResolved,
+            runIndex,
+            pairs.length,
+          )
+          return
+        }
+
+        if (saved && saved.path.length > 0 && saved.startedAt) {
+          const penaltyMs = fallbackPenaltyMs(saved)
+          const pausedMs = saved.pausedMs ?? 0
+          const restored: GameSnapshot = {
+            mode,
+            dateKey,
+            dayNumber,
+            start: pair.start,
+            target: pair.target,
+            par: saved.par || pair.par,
+            resolvedStart: startResolved.title,
+            resolvedTarget: targetResolved.title,
+            targetPageId: targetResolved.pageid,
+            path: saved.path,
+            clicks: saved.clicks,
+            startedAt: saved.startedAt,
+            finishedAt: null,
+            elapsedMs: 0,
+            remainingMs: remainingTimeMs({
+              startedAt: saved.startedAt,
+              now: Date.now(),
+              penaltyMs,
+              pausedMs,
+            }),
+            penaltyMs,
+            pausedMs,
+            timedOut: false,
+            completed: false,
+            tier: null,
+            runIndex,
+            runCount: pairs.length,
+          }
+          commitSnapshot(restored)
+          await loadIntoGame(saved.path[saved.path.length - 1])
+          return
+        }
+
+        const fresh: GameSnapshot = {
+          mode,
+          dateKey,
+          dayNumber,
+          start: pair.start,
+          target: pair.target,
+          par: pair.par,
+          resolvedStart: startResolved.title,
+          resolvedTarget: targetResolved.title,
+          targetPageId: targetResolved.pageid,
+          path: [startResolved.title],
+          clicks: 0,
+          startedAt: null,
+          finishedAt: null,
+          elapsedMs: 0,
+          remainingMs: ROUND_DURATION_MS,
+          penaltyMs: 0,
+          pausedMs: 0,
+          timedOut: false,
+          completed: false,
+          tier: null,
+          runIndex,
+          runCount: pairs.length,
+        }
+        commitSnapshot(fresh)
+        await loadIntoGame(startResolved.title)
+      } catch (err) {
+        const message =
+          err instanceof WikiError
+            ? err.message
+            : mode === 'archive'
+              ? 'Could not prepare that archive challenge.'
+              : 'Could not prepare the daily challenge.'
+        setError(message)
+        setLoading(false)
+      }
+    },
+    [commitSnapshot, loadIntoGame, restoreCompletedRun],
+  )
+
+  const bootDate = useCallback(
+    async (dateKey: string, mode: 'daily' | 'archive', requestedRun?: number) => {
+      if (isTripleRunDate(dateKey)) {
+        await bootTripleDate(dateKey, mode, requestedRun)
+        return
+      }
+
+      const dayNumber = getDayNumber(dateKey)
+      const pair = getDailyPairs(dateKey)[0]
       const stored = loadDailyRecord(dateKey)
       const saved = stored && savedMatchesPair(stored, pair) ? stored : null
 
@@ -362,39 +647,17 @@ export function useGame() {
         ])
 
         if (saved?.completed) {
-          const remaining =
-            saved.remainingMs ??
-            Math.max(0, ROUND_DURATION_MS - (saved.elapsedMs || 0))
-          const restored: GameSnapshot = {
+          await restoreCompletedRun(
             mode,
             dateKey,
             dayNumber,
-            start: pair.start,
-            target: pair.target,
-            par: saved.par || pair.par,
-            resolvedStart: startResolved.title,
-            resolvedTarget: targetResolved.title,
-            targetPageId: targetResolved.pageid,
-            path: saved.path,
-            clicks: saved.clicks,
-            startedAt: saved.startedAt,
-            finishedAt: saved.finishedAt,
-            elapsedMs: saved.elapsedMs,
-            remainingMs: remaining,
-            penaltyMs: fallbackPenaltyMs(saved),
-            pausedMs: saved.pausedMs ?? 0,
-            timedOut: Boolean(saved.timedOut),
-            completed: true,
-            tier: tierFromRecord({
-              tier: saved.tier,
-              remainingMs: remaining,
-              timedOut: Boolean(saved.timedOut),
-              clicks: saved.clicks,
-              par: saved.par || pair.par,
-            }),
-          }
-          commitSnapshot(restored)
-          await loadIntoGame(saved.path[saved.path.length - 1] ?? pair.target)
+            pair,
+            saved,
+            startResolved,
+            targetResolved,
+            0,
+            1,
+          )
           return
         }
 
@@ -427,6 +690,8 @@ export function useGame() {
             timedOut: false,
             completed: false,
             tier: null,
+            runIndex: 0,
+            runCount: 1,
           }
           commitSnapshot(restored)
           await loadIntoGame(saved.path[saved.path.length - 1])
@@ -454,6 +719,8 @@ export function useGame() {
           timedOut: false,
           completed: false,
           tier: null,
+          runIndex: 0,
+          runCount: 1,
         }
         commitSnapshot(fresh)
         await loadIntoGame(startResolved.title)
@@ -468,7 +735,7 @@ export function useGame() {
         setLoading(false)
       }
     },
-    [commitSnapshot, loadIntoGame],
+    [bootTripleDate, commitSnapshot, loadIntoGame, restoreCompletedRun],
   )
 
   const bootDaily = useCallback(async () => {
@@ -487,6 +754,15 @@ export function useGame() {
     },
     [bootDate],
   )
+
+  const startNextRun = useCallback(async () => {
+    const current = snapshotRef.current
+    if (!current || current.mode === 'training') return
+    if (!current.completed) return
+    const nextIndex = current.runIndex + 1
+    if (nextIndex >= current.runCount) return
+    await bootDate(current.dateKey, current.mode === 'archive' ? 'archive' : 'daily', nextIndex)
+  }, [bootDate])
 
   const startTraining = useCallback(
     async (exclude?: DailyPair) => {
@@ -524,6 +800,8 @@ export function useGame() {
           timedOut: false,
           completed: false,
           tier: null,
+          runIndex: 0,
+          runCount: 1,
         }
         commitSnapshot(fresh)
         await loadIntoGame(startResolved.title)
@@ -602,6 +880,7 @@ export function useGame() {
     undo,
     retry,
     startTraining,
+    startNextRun,
     bootDaily,
     bootArchive,
     resetToMenu,
@@ -611,4 +890,9 @@ export function useGame() {
 export function currentPair(snapshot: GameSnapshot | null): DailyPair | undefined {
   if (!snapshot) return undefined
   return { start: snapshot.start, target: snapshot.target, par: snapshot.par }
+}
+
+export function hasNextRun(snapshot: GameSnapshot | null): boolean {
+  if (!snapshot?.completed || snapshot.mode === 'training') return false
+  return snapshot.runIndex + 1 < snapshot.runCount
 }

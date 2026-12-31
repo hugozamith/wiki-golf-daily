@@ -1,6 +1,14 @@
 import { yesterdayKey } from '../lib/daily'
 import { isBetterTier, normalizeTier, tierFromRecord } from '../lib/tiers'
-import type { DailyRecord, HistoryEntry, PlayerStats, TierId } from '../types'
+import type {
+  DailyPair,
+  DailyRecord,
+  DailySetRecord,
+  HistoryEntry,
+  PlayerStats,
+  RunRecord,
+  TierId,
+} from '../types'
 
 const HOWTO_KEY = 'wiki-golf:howto-seen'
 const STATS_KEY = 'wiki-golf:stats'
@@ -11,12 +19,17 @@ const EMPTY_STATS: PlayerStats = {
   maxStreak: 0,
   bestClicks: null,
   bestTier: null,
+  bestScore: null,
   lastCompletedDate: null,
   history: [],
 }
 
 function dailyKey(dateKey: string): string {
   return `wiki-golf:daily:${dateKey}`
+}
+
+function dailySetKey(dateKey: string): string {
+  return `wiki-golf:daily-set:${dateKey}`
 }
 
 function readJson<T>(key: string): T | null {
@@ -51,11 +64,17 @@ export function loadStats(): PlayerStats {
     (best, entry) => (isBetterTier(entry.tier, best) ? entry.tier : best),
     normalizeTier(stored?.bestTier),
   )
+  const bestScore = history.reduce<number | null>((best, entry) => {
+    if (entry.finalScore == null) return best
+    if (best == null) return entry.finalScore
+    return Math.max(best, entry.finalScore)
+  }, stored?.bestScore ?? null)
   return {
     ...EMPTY_STATS,
     ...stored,
     history,
     bestTier,
+    bestScore,
   }
 }
 
@@ -78,25 +97,113 @@ export function saveDailyRecord(record: DailyRecord): void {
   writeJson(dailyKey(record.date), record)
 }
 
+export function emptyRun(pair: DailyPair): RunRecord {
+  return {
+    start: pair.start,
+    target: pair.target,
+    par: pair.par,
+    resolvedStart: pair.start,
+    resolvedTarget: pair.target,
+    targetPageId: 0,
+    path: [],
+    clicks: 0,
+    startedAt: null,
+    finishedAt: null,
+    elapsedMs: 0,
+    remainingMs: 300_000,
+    penaltyMs: 0,
+    pausedMs: 0,
+    timedOut: false,
+    completed: false,
+    tier: null,
+  }
+}
+
+export function createDailySet(
+  dateKey: string,
+  dayNumber: number,
+  pairs: DailyPair[],
+): DailySetRecord {
+  return {
+    version: 2,
+    date: dateKey,
+    dayNumber,
+    runs: pairs.map(emptyRun),
+    completed: false,
+    finalScore: null,
+    finalTier: null,
+  }
+}
+
+export function dailySetMatchesPairs(set: DailySetRecord, pairs: DailyPair[]): boolean {
+  if (set.runs.length !== pairs.length) return false
+  return set.runs.every(
+    (run, index) =>
+      run.start === pairs[index].start && run.target === pairs[index].target,
+  )
+}
+
+export function loadDailySet(dateKey: string): DailySetRecord | null {
+  const stored = readJson<DailySetRecord>(dailySetKey(dateKey))
+  if (!stored || stored.version !== 2 || !Array.isArray(stored.runs)) return null
+  return {
+    ...stored,
+    runs: stored.runs.map((run) => ({
+      ...run,
+      remainingMs: run.remainingMs ?? 0,
+      penaltyMs: run.penaltyMs ?? 0,
+      pausedMs: run.pausedMs ?? 0,
+      timedOut: Boolean(run.timedOut),
+      completed: Boolean(run.completed),
+      tier: run.completed ? tierFromRecord(run) : normalizeTier(run.tier),
+    })),
+    completed: Boolean(stored.completed),
+    finalScore: stored.finalScore ?? null,
+    finalTier: stored.completed
+      ? (normalizeTier(stored.finalTier) ?? stored.finalTier)
+      : null,
+  }
+}
+
+export function saveDailySet(record: DailySetRecord): void {
+  writeJson(dailySetKey(record.date), record)
+}
+
+export function firstIncompleteRunIndex(set: DailySetRecord): number {
+  const index = set.runs.findIndex((run) => !run.completed)
+  return index === -1 ? Math.max(0, set.runs.length - 1) : index
+}
+
 export function applyDailyCompletion(
   dateKey: string,
   clicks: number,
   entry: HistoryEntry,
 ): PlayerStats {
   const stats = loadStats()
+  const nextScore = entry.finalScore ?? null
+  const bestScore =
+    nextScore == null
+      ? stats.bestScore
+      : stats.bestScore == null
+        ? nextScore
+        : Math.max(stats.bestScore, nextScore)
+
   if (stats.lastCompletedDate === dateKey) {
     const existing = stats.history.find((item) => item.date === dateKey)
-    const samePair =
+    const sameEdition =
       existing &&
       existing.start === entry.start &&
-      existing.target === entry.target
-    if (samePair) return stats
+      existing.target === entry.target &&
+      (existing.runCount ?? 1) === (entry.runCount ?? 1) &&
+      (existing.finalScore ?? null) === (entry.finalScore ?? null)
+    if (sameEdition) return stats
 
     const next: PlayerStats = {
       ...stats,
       bestClicks:
         stats.bestClicks === null ? clicks : Math.min(stats.bestClicks, clicks),
       bestTier: isBetterTier(entry.tier, stats.bestTier) ? entry.tier : stats.bestTier,
+      bestScore,
       history: [entry, ...stats.history.filter((item) => item.date !== dateKey)].slice(0, 400),
     }
     saveStats(next)
@@ -117,6 +224,7 @@ export function applyDailyCompletion(
     maxStreak: Math.max(stats.maxStreak, streak),
     bestClicks,
     bestTier,
+    bestScore,
     lastCompletedDate: dateKey,
     history: [entry, ...stats.history.filter((item) => item.date !== dateKey)].slice(0, 400),
   }

@@ -9,7 +9,9 @@ type TimeoutModalProps = {
   open: boolean
   snapshot: GameSnapshot
   optimal: OptimalPathState
+  dailyScore?: number | null
   onClose: () => void
+  onNextRun?: () => void
   onTraining: () => void
   onMenu: () => void
 }
@@ -18,7 +20,9 @@ export function TimeoutModal({
   open,
   snapshot,
   optimal,
+  dailyScore = null,
   onClose,
+  onNextRun,
   onTraining,
   onMenu,
 }: TimeoutModalProps) {
@@ -57,6 +61,12 @@ export function TimeoutModal({
         <p className="text-center text-sm font-semibold">
           {snapshot.start} ➔ {snapshot.target}
         </p>
+        {snapshot.runCount > 1 && (
+          <p className="font-mono mt-2 text-center text-[11px] font-bold uppercase tracking-wide">
+            Run {snapshot.runIndex + 1} of {snapshot.runCount} · 0 pts
+            {dailyScore != null ? ` · Daily score ${dailyScore}` : ''}
+          </p>
+        )}
         <p className="mt-3 text-center text-sm leading-relaxed">
           The bar reached the end. Each click cost 10 seconds, and the clock
           kept running.
@@ -71,19 +81,31 @@ export function TimeoutModal({
           optimal={optimal}
         />
 
-        <button
-          type="button"
-          onClick={onTraining}
-          className="btn-brutal btn-lime mt-6 w-full px-4 py-2.5 text-sm"
-        >
-          Play training mode
-        </button>
+        {onNextRun && snapshot.runIndex + 1 < snapshot.runCount ? (
+          <button
+            type="button"
+            onClick={onNextRun}
+            className="btn-brutal btn-lime mt-6 w-full px-4 py-2.5 text-sm"
+          >
+            Next run · {snapshot.runIndex + 2} of {snapshot.runCount}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={onTraining}
+            className="btn-brutal btn-lime mt-6 w-full px-4 py-2.5 text-sm"
+          >
+            Play training mode
+          </button>
+        )}
         <button
           type="button"
           onClick={onMenu}
           className="btn-brutal mt-3 w-full px-4 py-2.5 text-sm"
         >
-          Main menu
+          {snapshot.mode === 'daily' && snapshot.runIndex + 1 >= snapshot.runCount && snapshot.runCount > 1
+            ? 'See standings'
+            : 'Main menu'}
         </button>
       </div>
     </div>

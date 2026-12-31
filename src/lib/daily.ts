@@ -53,10 +53,62 @@ function pairsForDate(dateKey: string): DailyPair[] {
   return DAILY_PAIRS
 }
 
+/** From this date, the daily challenge is three sequential runs. */
+export const TRIPLE_RUN_DATE = '2026-12-31'
+export const DAILY_RUN_COUNT = 3
+
+export function isTripleRunDate(dateKey: string): boolean {
+  return dateKey >= TRIPLE_RUN_DATE
+}
+
 export function getDailyPair(dateKey = getLocalDateKey()): DailyPair {
   const pairs = pairsForDate(dateKey)
   const index = hashString(`wiki-golf:${dateKey}`) % pairs.length
   return pairs[index]
+}
+
+function pairKey(pair: DailyPair): string {
+  return `${pair.start}→${pair.target}`
+}
+
+export function getDailyPairs(dateKey = getLocalDateKey()): DailyPair[] {
+  if (!isTripleRunDate(dateKey)) return [getDailyPair(dateKey)]
+
+  const pool = pairsForDate(dateKey)
+  const picked: DailyPair[] = []
+  const usedStarts = new Set<string>()
+  const usedTargets = new Set<string>()
+  const usedPairs = new Set<string>()
+  let salt = 0
+
+  while (picked.length < DAILY_RUN_COUNT && salt < 400) {
+    const index =
+      hashString(`wiki-golf:${dateKey}:run:${picked.length}:${salt}`) % pool.length
+    const pair = pool[index]
+    salt += 1
+    if (usedPairs.has(pairKey(pair))) continue
+    if (usedStarts.has(pair.start) || usedTargets.has(pair.target)) continue
+    picked.push(pair)
+    usedPairs.add(pairKey(pair))
+    usedStarts.add(pair.start)
+    usedTargets.add(pair.target)
+  }
+
+  while (picked.length < DAILY_RUN_COUNT) {
+    const fallback = pool[(hashString(`wiki-golf:${dateKey}:fill:${picked.length}`) + picked.length) % pool.length]
+    if (!usedPairs.has(pairKey(fallback))) {
+      picked.push(fallback)
+      usedPairs.add(pairKey(fallback))
+    } else {
+      picked.push(pool[picked.length % pool.length])
+    }
+  }
+
+  return picked
+}
+
+export function editionRunCount(dateKey: string): number {
+  return isTripleRunDate(dateKey) ? DAILY_RUN_COUNT : 1
 }
 
 export function getRandomPair(exclude?: DailyPair): DailyPair {

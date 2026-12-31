@@ -13,7 +13,7 @@ export function HowToPlayModal({ open, onClose }: HowToPlayModalProps) {
       <div
         role="dialog"
         aria-labelledby="howto-title"
-        className="brutal w-full max-w-md p-6"
+        className="brutal max-h-[90vh] w-full max-w-md overflow-y-auto p-6"
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <h2 id="howto-title" className="font-display text-2xl font-bold uppercase tracking-tight">
@@ -47,10 +47,16 @@ export function HowToPlayModal({ open, onClose }: HowToPlayModalProps) {
             the rest. If the bar hits zero, time is up.
           </li>
           <li className="border-[3px] border-ink bg-paper p-3">
-            <span className="font-display font-bold">4.</span> Start typing, or
-            press Ctrl+F, to find links on the current page. Article facts stay
-            folded until you open them. Past editions live in the archive and
-            do not change your streak.
+            <span className="font-display font-bold">4.</span> The daily
+            challenge is three runs with different pairs. Each finished run
+            scores the seconds left on the clock, or zero if time ran out. The
+            daily score is the sum of those three runs.
+          </li>
+          <li className="border-[3px] border-ink bg-paper p-3">
+            <span className="font-display font-bold">5.</span> Start typing, or
+            press Ctrl+F, to find links on the current page. After all three
+            runs, the menu shows where your score stands in today&apos;s field.
+            Past editions live in the archive and do not change your streak.
           </li>
         </ol>
         <button

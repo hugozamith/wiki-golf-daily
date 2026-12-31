@@ -13,12 +13,13 @@ import { TimeoutModal } from './components/TimeoutModal'
 import { TimerBar } from './components/TimerBar'
 import { Toast } from './components/Toast'
 import { VictoryModal } from './components/VictoryModal'
-import { currentPair, useGame } from './hooks/useGame'
+import { currentPair, hasNextRun, useGame } from './hooks/useGame'
 import { useOptimalPath } from './hooks/useOptimalPath'
 import { useTheme } from './hooks/useTheme'
 import { getDayNumber, getLocalDateKey } from './lib/daily'
+import { runScore, sumRunScores } from './lib/score'
 import { buildShareText, copyText } from './lib/share'
-import { markHowToSeen } from './services/storage'
+import { loadDailySet, markHowToSeen } from './services/storage'
 
 export default function App() {
   const game = useGame()
@@ -108,6 +109,16 @@ export default function App() {
     void game.bootArchive(dateKey)
   }
 
+  const playNextRun = () => {
+    if (victoryKey) setDismissedVictoryKey(victoryKey)
+    void game.startNextRun()
+  }
+
+  const dailySet =
+    snapshot && snapshot.runCount > 1 ? loadDailySet(snapshot.dateKey) : null
+  const dailyScore =
+    dailySet?.completed ? (dailySet.finalScore ?? sumRunScores(dailySet.runs)) : null
+
   const share = async () => {
     if (!snapshot) return
     const text = buildShareText({
@@ -119,9 +130,20 @@ export default function App() {
       elapsedMs: snapshot.elapsedMs,
       remainingMs: snapshot.remainingMs,
       timedOut: snapshot.timedOut,
-      tier: snapshot.tier,
+      tier: dailySet?.completed ? dailySet.finalTier : snapshot.tier,
       training: snapshot.mode === 'training',
       archive: snapshot.mode === 'archive',
+      runIndex: snapshot.runIndex,
+      runCount: snapshot.runCount,
+      dailyScore,
+      runs: dailySet?.completed
+        ? dailySet.runs.map((run) => ({
+            start: run.start,
+            target: run.target,
+            score: runScore(run.remainingMs, run.timedOut),
+            timedOut: run.timedOut,
+          }))
+        : undefined,
     })
     const ok = await copyText(text)
     setToast(ok ? 'Copied to the clipboard!' : 'Could not copy the result.')
@@ -130,13 +152,22 @@ export default function App() {
   const showArticle = Boolean(game.article) && !game.loading
   const lockedRound =
     (snapshot?.mode === 'daily' || snapshot?.mode === 'archive') && snapshot.completed
-  const lockedMessage = snapshot?.timedOut
-    ? snapshot.mode === 'archive'
-      ? 'This archive challenge ran out of time.'
-      : "Today's challenge ran out of time."
-    : snapshot?.mode === 'archive'
-      ? 'You already finished this archive challenge.'
-      : "You already finished today's challenge."
+  const nextRunReady = hasNextRun(snapshot)
+  const lockedMessage = nextRunReady
+    ? `Run ${snapshot?.runIndex != null ? snapshot.runIndex + 1 : 1} of ${snapshot?.runCount ?? 3} is finished.`
+    : snapshot?.timedOut
+      ? snapshot.mode === 'archive'
+        ? 'This archive challenge ran out of time.'
+        : snapshot.runCount > 1
+          ? "Today's three runs are finished."
+          : "Today's challenge ran out of time."
+      : snapshot?.mode === 'archive'
+        ? snapshot.runCount > 1
+          ? 'You already finished this archive edition.'
+          : 'You already finished this archive challenge.'
+        : snapshot?.runCount && snapshot.runCount > 1
+          ? "You already finished today's three runs."
+          : "You already finished today's challenge."
 
   const headerDay = snapshot?.dayNumber ?? getDayNumber()
   const headerDate = snapshot?.dateKey ?? getLocalDateKey()
@@ -201,6 +232,8 @@ export default function App() {
         dayNumber={headerDay}
         dateKey={headerDate}
         mode={mode}
+        runIndex={snapshot?.runIndex ?? 0}
+        runCount={snapshot?.runCount ?? 1}
         theme={theme}
         onToggleTheme={toggleTheme}
         onHowTo={() => setHowToOpen(true)}
@@ -230,10 +263,13 @@ export default function App() {
             <span>{lockedMessage}</span>
             <button
               type="button"
-              onClick={() => setDismissedVictoryKey(null)}
+              onClick={() => {
+                if (nextRunReady) playNextRun()
+                else setDismissedVictoryKey(null)
+              }}
               className="btn-brutal px-3 py-1 text-xs"
             >
-              View result
+              {nextRunReady ? 'Next run' : 'View result'}
             </button>
           </div>
         )}
@@ -290,10 +326,12 @@ export default function App() {
           snapshot={snapshot}
           stats={game.stats}
           optimal={optimal}
+          dailyScore={dailyScore}
           onShare={() => void share()}
           onClose={() => {
             if (victoryKey) setDismissedVictoryKey(victoryKey)
           }}
+          onNextRun={nextRunReady ? playNextRun : undefined}
           onTraining={playTraining}
           onMenu={goToMenu}
         />
@@ -303,9 +341,11 @@ export default function App() {
           open={timeoutOpen && snapshot.completed}
           snapshot={snapshot}
           optimal={optimal}
+          dailyScore={dailyScore}
           onClose={() => {
             if (victoryKey) setDismissedVictoryKey(victoryKey)
           }}
+          onNextRun={nextRunReady ? playNextRun : undefined}
           onTraining={playTraining}
           onMenu={goToMenu}
         />
