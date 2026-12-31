@@ -75,7 +75,7 @@ export function Breadcrumbs({ path, disabled = false, onNavigate }: BreadcrumbsP
           event.stopPropagation()
           dragRef.current.moved = false
         }}
-        className={`flex w-full items-center gap-2 overflow-x-auto px-4 py-3 ${
+        className={`mx-auto flex w-full max-w-6xl items-center gap-2 overflow-x-auto px-4 py-3 ${
           overflowing
             ? 'cursor-grab active:cursor-grabbing [scrollbar-width:thin]'
             : '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
