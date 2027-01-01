@@ -23,6 +23,7 @@ type MainMenuProps = {
   stats: PlayerStats
   theme: Theme
   onPlayDaily: () => void
+  onResults: () => void
   onShareDaily: () => void
   onTraining: () => void
   onArchive: () => void
@@ -157,6 +158,7 @@ export function MainMenu({
   stats,
   theme,
   onPlayDaily,
+  onResults,
   onShareDaily,
   onTraining,
   onArchive,
@@ -298,7 +300,7 @@ export function MainMenu({
                 </button>
                 <button
                   type="button"
-                  onClick={onPlayDaily}
+                  onClick={onResults}
                   className="btn-brutal w-full px-4 py-3 text-sm"
                 >
                   Review today&apos;s runs

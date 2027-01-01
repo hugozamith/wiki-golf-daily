@@ -3,6 +3,7 @@ import { ArchiveModal } from './components/ArchiveModal'
 import { ArticleSkeleton } from './components/ArticleSkeleton'
 import { ArticleView } from './components/ArticleView'
 import { Breadcrumbs } from './components/Breadcrumbs'
+import { DailyResults } from './components/DailyResults'
 import { GameHud } from './components/GameHud'
 import { HowToPlayModal } from './components/HowToPlayModal'
 import { LinkFinder } from './components/LinkFinder'
@@ -23,7 +24,7 @@ import { loadDailySet, markHowToSeen } from './services/storage'
 export default function App() {
   const game = useGame()
   const { theme, toggle: toggleTheme } = useTheme()
-  const [screen, setScreen] = useState<'menu' | 'game'>('menu')
+  const [screen, setScreen] = useState<'menu' | 'game' | 'results'>('menu')
   const [howToOpen, setHowToOpen] = useState(false)
   const [statsOpen, setStatsOpen] = useState(false)
   const [archiveOpen, setArchiveOpen] = useState(false)
@@ -88,6 +89,15 @@ export default function App() {
     setHowToOpen(false)
     game.resetToMenu()
     setScreen('menu')
+  }
+
+  const openDailyResults = () => {
+    if (victoryKey) setDismissedVictoryKey(victoryKey)
+    setArchiveOpen(false)
+    setStatsOpen(false)
+    setHowToOpen(false)
+    game.resetToMenu()
+    setScreen('results')
   }
 
   const playDaily = () => {
@@ -215,6 +225,20 @@ export default function App() {
     )
   }, [game])
 
+  if (screen === 'results') {
+    return (
+      <div className="min-h-screen text-ink">
+        <DailyResults
+          theme={theme}
+          onShare={() => void shareDaily()}
+          onMenu={goToMenu}
+          onToggleTheme={toggleTheme}
+        />
+        <Toast message={toast} />
+      </div>
+    )
+  }
+
   if (screen === 'menu') {
     return (
       <div className="min-h-screen text-ink">
@@ -222,6 +246,7 @@ export default function App() {
           stats={game.stats}
           theme={theme}
           onPlayDaily={playDaily}
+          onResults={openDailyResults}
           onShareDaily={() => void shareDaily()}
           onTraining={playTraining}
           onArchive={() => setArchiveOpen(true)}
@@ -368,6 +393,7 @@ export default function App() {
           onNextRun={nextRunReady ? playNextRun : undefined}
           onTraining={playTraining}
           onMenu={goToMenu}
+          onResults={openDailyResults}
         />
       )}
       {snapshot && (
@@ -382,6 +408,7 @@ export default function App() {
           onNextRun={nextRunReady ? playNextRun : undefined}
           onTraining={playTraining}
           onMenu={goToMenu}
+          onResults={openDailyResults}
         />
       )}
       <Toast message={toast} />

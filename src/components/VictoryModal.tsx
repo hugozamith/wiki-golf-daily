@@ -19,6 +19,7 @@ type VictoryModalProps = {
   onNextRun?: () => void
   onTraining: () => void
   onMenu: () => void
+  onResults?: () => void
 }
 
 export function VictoryModal({
@@ -32,6 +33,7 @@ export function VictoryModal({
   onNextRun,
   onTraining,
   onMenu,
+  onResults,
 }: VictoryModalProps) {
   if (!open) return null
 
@@ -106,7 +108,7 @@ export function VictoryModal({
         {snapshot.mode === 'daily' && snapshot.runCount > 1 && snapshot.runIndex + 1 >= snapshot.runCount && (
           <button
             type="button"
-            onClick={onMenu}
+            onClick={onResults ?? onMenu}
             className="btn-brutal btn-lime mt-3 w-full px-4 py-2.5 text-sm"
           >
             Continue
@@ -126,9 +128,7 @@ export function VictoryModal({
           onClick={onMenu}
           className="btn-brutal mt-3 w-full px-4 py-2.5 text-sm"
         >
-          {snapshot.mode === 'daily' && snapshot.runIndex + 1 >= snapshot.runCount && snapshot.runCount > 1
-            ? 'See standings'
-            : 'Main menu'}
+          Main menu
         </button>
       </div>
     </div>
