@@ -103,6 +103,15 @@ export function VictoryModal({
             Next run · {snapshot.runIndex + 2} of {snapshot.runCount}
           </button>
         )}
+        {snapshot.mode === 'daily' && snapshot.runCount > 1 && snapshot.runIndex + 1 >= snapshot.runCount && (
+          <button
+            type="button"
+            onClick={onMenu}
+            className="btn-brutal btn-lime mt-3 w-full px-4 py-2.5 text-sm"
+          >
+            Continue
+          </button>
+        )}
         {snapshot.mode !== 'training' && snapshot.runIndex + 1 >= snapshot.runCount && (
           <button
             type="button"
