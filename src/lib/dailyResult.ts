@@ -32,6 +32,6 @@ export function loadDailyResult(dateKey = getLocalDateKey()): DailyResult | null
     dayNumber: saved.dayNumber || getDayNumber(dateKey),
     runs,
     score,
-    tier: saved.finalTier ?? tierFromDailyScore(score, saved.runs.length),
+    tier: tierFromDailyScore(score, saved.runs.length),
   }
 }

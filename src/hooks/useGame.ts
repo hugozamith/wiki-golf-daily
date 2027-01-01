@@ -98,7 +98,7 @@ function historyFromSet(set: DailySetRecord): HistoryEntry {
     target: set.runs[set.runs.length - 1]?.target ?? '',
     clicks,
     par,
-    tier: set.finalTier ?? tierFromDailyScore(finalScore, set.runs.length),
+    tier: tierFromDailyScore(finalScore, set.runs.length),
     elapsedMs,
     remainingMs,
     timedOut: set.runs.every((run) => run.timedOut),

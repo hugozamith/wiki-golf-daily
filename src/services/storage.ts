@@ -1,4 +1,5 @@
 import { yesterdayKey } from '../lib/daily'
+import { sumRunScores, tierFromDailyScore } from '../lib/score'
 import { isBetterTier, normalizeTier, tierFromRecord } from '../lib/tiers'
 import type {
   DailyPair,
@@ -58,7 +59,10 @@ export function loadStats(): PlayerStats {
   const stored = readJson<Partial<PlayerStats>>(STATS_KEY)
   const history = (stored?.history ?? []).map((entry) => ({
     ...entry,
-    tier: tierFromRecord(entry),
+    tier:
+      entry.finalScore != null && (entry.runCount ?? 1) > 1
+        ? tierFromDailyScore(entry.finalScore, entry.runCount ?? 1)
+        : tierFromRecord(entry),
   }))
   const bestTier = history.reduce<TierId | null>(
     (best, entry) => (isBetterTier(entry.tier, best) ? entry.tier : best),
@@ -146,21 +150,24 @@ export function dailySetMatchesPairs(set: DailySetRecord, pairs: DailyPair[]): b
 export function loadDailySet(dateKey: string): DailySetRecord | null {
   const stored = readJson<DailySetRecord>(dailySetKey(dateKey))
   if (!stored || stored.version !== 2 || !Array.isArray(stored.runs)) return null
+  const runs = stored.runs.map((run) => ({
+    ...run,
+    remainingMs: run.remainingMs ?? 0,
+    penaltyMs: run.penaltyMs ?? 0,
+    pausedMs: run.pausedMs ?? 0,
+    timedOut: Boolean(run.timedOut),
+    completed: Boolean(run.completed),
+    tier: run.completed ? tierFromRecord(run) : normalizeTier(run.tier),
+  }))
+  const completed = Boolean(stored.completed)
+  const finalScore = stored.finalScore ?? (completed ? sumRunScores(runs) : null)
   return {
     ...stored,
-    runs: stored.runs.map((run) => ({
-      ...run,
-      remainingMs: run.remainingMs ?? 0,
-      penaltyMs: run.penaltyMs ?? 0,
-      pausedMs: run.pausedMs ?? 0,
-      timedOut: Boolean(run.timedOut),
-      completed: Boolean(run.completed),
-      tier: run.completed ? tierFromRecord(run) : normalizeTier(run.tier),
-    })),
-    completed: Boolean(stored.completed),
-    finalScore: stored.finalScore ?? null,
-    finalTier: stored.completed
-      ? (normalizeTier(stored.finalTier) ?? stored.finalTier)
+    runs,
+    completed,
+    finalScore,
+    finalTier: completed
+      ? tierFromDailyScore(finalScore ?? 0, runs.length)
       : null,
   }
 }

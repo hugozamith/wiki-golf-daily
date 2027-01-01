@@ -80,14 +80,14 @@ export function DailyResults({
 
         <div className="mt-6 flex flex-col items-start gap-4 sm:flex-row sm:items-center">
           <TierSticker tier={result.tier} large />
-          <div>
+          <div className="flex flex-col justify-center">
             <p className="font-display text-5xl font-bold uppercase tracking-tight">
               {formatScore(result.score)}
             </p>
             <p className="font-mono mt-1 text-[11px] font-bold uppercase tracking-wide">
               Daily score · {totalClicks} clicks across 3 runs
             </p>
-            <p className="mt-2 max-w-sm text-sm font-semibold leading-relaxed">
+            <p className="mt-2 inline-flex max-w-sm items-center border-[3px] border-ink bg-card px-3 py-2 text-sm font-semibold leading-relaxed shadow-[3px_3px_0px_var(--shadow)]">
               {TIER_FLAVOR[result.tier]}
             </p>
           </div>

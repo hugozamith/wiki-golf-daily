@@ -60,7 +60,7 @@ const LEGACY_TIERS: Record<string, TierId> = {
   S: 'S',
   A: 'A',
   B: 'B',
-  C: 'F',
+  C: 'C',
   D: 'D',
   F: 'F',
 }
