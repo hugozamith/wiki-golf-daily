@@ -7,6 +7,7 @@ import {
   isPlayableArchiveDate,
   isTripleRunDate,
 } from '../lib/daily'
+import { originalEditionCompleted } from '../lib/dailyProgress'
 import { runScore, sumRunScores, tierFromDailyScore } from '../lib/score'
 import { tierFromRecord } from '../lib/tiers'
 import {
@@ -21,9 +22,13 @@ import {
   createDailySet,
   dailySetMatchesPairs,
   firstIncompleteRunIndex,
+  loadArchiveRecord,
+  loadArchiveSet,
   loadDailyRecord,
   loadDailySet,
   loadStats,
+  saveArchiveRecord,
+  saveArchiveSet,
   saveDailyRecord,
   saveDailySet,
 } from '../services/storage'
@@ -52,6 +57,10 @@ function fallbackPenaltyMs(saved: { penaltyMs?: number; clicks: number }): numbe
 
 function savedMatchesPair(saved: DailyRecord, pair: DailyPair): boolean {
   return saved.start === pair.start && saved.target === pair.target
+}
+
+function isArchiveReplay(mode: 'daily' | 'archive', dateKey: string): boolean {
+  return mode === 'archive' && originalEditionCompleted(dateKey)
 }
 
 function runFromSnapshot(snapshot: GameSnapshot): RunRecord {
@@ -160,11 +169,13 @@ export function useGame() {
   const persistDaily = useCallback((next: GameSnapshot) => {
     if ((next.mode !== 'daily' && next.mode !== 'archive') || !next.startedAt) return
 
+    const replay = isArchiveReplay(next.mode, next.dateKey)
+
     if (isTripleRunDate(next.dateKey)) {
       const pairs = getDailyPairs(next.dateKey)
-      const stored = loadDailySet(next.dateKey)
+      const stored = replay ? loadArchiveSet(next.dateKey) : loadDailySet(next.dateKey)
       const set =
-        stored && dailySetMatchesPairs(stored, pairs)
+        stored && dailySetMatchesPairs(stored, pairs) && !(replay && stored.completed)
           ? stored
           : createDailySet(next.dateKey, next.dayNumber, pairs)
       const runs = set.runs.map((run, index) =>
@@ -173,13 +184,15 @@ export function useGame() {
       const completed = runs.every((run) => run.completed)
       const finalScore = completed ? sumRunScores(runs) : null
       const finalTier = completed ? tierFromDailyScore(finalScore ?? 0, runs.length) : null
-      saveDailySet({
+      const nextSet = {
         ...set,
         runs,
         completed,
         finalScore,
         finalTier,
-      })
+      }
+      if (replay) saveArchiveSet(nextSet)
+      else saveDailySet(nextSet)
       return
     }
 
@@ -203,7 +216,8 @@ export function useGame() {
       completed: next.completed,
       tier: next.tier,
     }
-    saveDailyRecord(record)
+    if (replay) saveArchiveRecord(record)
+    else saveDailyRecord(record)
   }, [])
 
   const beginLoadPause = useCallback(() => {
@@ -507,9 +521,10 @@ export function useGame() {
     async (dateKey: string, mode: 'daily' | 'archive', requestedRun?: number) => {
       const dayNumber = getDayNumber(dateKey)
       const pairs = getDailyPairs(dateKey)
-      const stored = loadDailySet(dateKey)
+      const replay = isArchiveReplay(mode, dateKey)
+      const stored = replay ? loadArchiveSet(dateKey) : loadDailySet(dateKey)
       const set =
-        stored && dailySetMatchesPairs(stored, pairs)
+        stored && dailySetMatchesPairs(stored, pairs) && !(replay && stored.completed && requestedRun == null)
           ? stored
           : createDailySet(dateKey, dayNumber, pairs)
       const runIndex =
@@ -631,8 +646,12 @@ export function useGame() {
 
       const dayNumber = getDayNumber(dateKey)
       const pair = getDailyPairs(dateKey)[0]
-      const stored = loadDailyRecord(dateKey)
-      const saved = stored && savedMatchesPair(stored, pair) ? stored : null
+      const replay = isArchiveReplay(mode, dateKey)
+      const stored = replay ? loadArchiveRecord(dateKey) : loadDailyRecord(dateKey)
+      const saved =
+        stored && savedMatchesPair(stored, pair) && !(replay && stored.completed)
+          ? stored
+          : null
 
       setLoading(true)
       setError(null)

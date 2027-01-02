@@ -19,7 +19,12 @@ import { useTheme } from './hooks/useTheme'
 import { getDayNumber, getLocalDateKey } from './lib/daily'
 import { runScore, sumRunScores } from './lib/score'
 import { buildShareText, copyText } from './lib/share'
-import { loadDailySet, markHowToSeen } from './services/storage'
+import { originalEditionCompleted } from './lib/dailyProgress'
+import {
+  loadArchiveSet,
+  loadDailySet,
+  markHowToSeen,
+} from './services/storage'
 
 export default function App() {
   const game = useGame()
@@ -124,7 +129,11 @@ export default function App() {
   }
 
   const dailySet =
-    snapshot && snapshot.runCount > 1 ? loadDailySet(snapshot.dateKey) : null
+    snapshot && snapshot.runCount > 1
+      ? snapshot.mode === 'archive' && originalEditionCompleted(snapshot.dateKey)
+        ? loadArchiveSet(snapshot.dateKey)
+        : loadDailySet(snapshot.dateKey)
+      : null
   const dailyScore =
     dailySet?.completed ? (dailySet.finalScore ?? sumRunScores(dailySet.runs)) : null
 

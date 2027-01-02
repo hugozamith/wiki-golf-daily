@@ -33,6 +33,14 @@ function dailySetKey(dateKey: string): string {
   return `wiki-golf:daily-set:${dateKey}`
 }
 
+function archiveKey(dateKey: string): string {
+  return `wiki-golf:archive:${dateKey}`
+}
+
+function archiveSetKey(dateKey: string): string {
+  return `wiki-golf:archive-set:${dateKey}`
+}
+
 function readJson<T>(key: string): T | null {
   try {
     const raw = localStorage.getItem(key)
@@ -86,9 +94,7 @@ export function saveStats(stats: PlayerStats): void {
   writeJson(STATS_KEY, stats)
 }
 
-export function loadDailyRecord(dateKey: string): DailyRecord | null {
-  const stored = readJson<DailyRecord>(dailyKey(dateKey))
-  if (!stored) return null
+function normalizeDailyRecord(stored: DailyRecord): DailyRecord {
   return {
     ...stored,
     tier: stored.completed
@@ -97,8 +103,24 @@ export function loadDailyRecord(dateKey: string): DailyRecord | null {
   }
 }
 
+export function loadDailyRecord(dateKey: string): DailyRecord | null {
+  const stored = readJson<DailyRecord>(dailyKey(dateKey))
+  if (!stored) return null
+  return normalizeDailyRecord(stored)
+}
+
 export function saveDailyRecord(record: DailyRecord): void {
   writeJson(dailyKey(record.date), record)
+}
+
+export function loadArchiveRecord(dateKey: string): DailyRecord | null {
+  const stored = readJson<DailyRecord>(archiveKey(dateKey))
+  if (!stored) return null
+  return normalizeDailyRecord(stored)
+}
+
+export function saveArchiveRecord(record: DailyRecord): void {
+  writeJson(archiveKey(record.date), record)
 }
 
 export function emptyRun(pair: DailyPair): RunRecord {
@@ -147,8 +169,7 @@ export function dailySetMatchesPairs(set: DailySetRecord, pairs: DailyPair[]): b
   )
 }
 
-export function loadDailySet(dateKey: string): DailySetRecord | null {
-  const stored = readJson<DailySetRecord>(dailySetKey(dateKey))
+function normalizeDailySet(stored: DailySetRecord | null): DailySetRecord | null {
   if (!stored || stored.version !== 2 || !Array.isArray(stored.runs)) return null
   const runs = stored.runs.map((run) => ({
     ...run,
@@ -172,8 +193,20 @@ export function loadDailySet(dateKey: string): DailySetRecord | null {
   }
 }
 
+export function loadDailySet(dateKey: string): DailySetRecord | null {
+  return normalizeDailySet(readJson<DailySetRecord>(dailySetKey(dateKey)))
+}
+
 export function saveDailySet(record: DailySetRecord): void {
   writeJson(dailySetKey(record.date), record)
+}
+
+export function loadArchiveSet(dateKey: string): DailySetRecord | null {
+  return normalizeDailySet(readJson<DailySetRecord>(archiveSetKey(dateKey)))
+}
+
+export function saveArchiveSet(record: DailySetRecord): void {
+  writeJson(archiveSetKey(record.date), record)
 }
 
 export function firstIncompleteRunIndex(set: DailySetRecord): number {

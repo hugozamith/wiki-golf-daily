@@ -6,12 +6,12 @@ import {
   getLocalDateKey,
   isTripleRunDate,
 } from '../lib/daily'
+import { revealedDailyRunCount } from '../lib/dailyProgress'
 import { runScore, sumRunScores, tierFromDailyScore } from '../lib/score'
 import { simulateDailyField, standingForScore } from '../lib/standings'
 import { TIER_FLAVOR, TIERS } from '../lib/tiers'
 import type { Theme } from '../lib/theme'
 import {
-  dailySetMatchesPairs,
   firstIncompleteRunIndex,
   loadDailyRecord,
   loadDailySet,
@@ -133,17 +133,6 @@ function completedStandings(): {
   }
 }
 
-function revealedRunCount(): number {
-  const dateKey = getLocalDateKey()
-  const pairs = getDailyPairs(dateKey)
-  if (pairs.length <= 1) return pairs.length
-
-  const saved = loadDailySet(dateKey)
-  if (!saved || !dailySetMatchesPairs(saved, pairs)) return 1
-  if (saved.completed) return pairs.length
-  return firstIncompleteRunIndex(saved) + 1
-}
-
 function TierPill({ tier }: { tier: TierId }) {
   return (
     <span
@@ -175,7 +164,7 @@ export function MainMenu({
     ? standingForScore(standings.score, simulateDailyField(dateKey, pairs.length))
     : null
   const finished = Boolean(standings && field)
-  const revealedRuns = revealedRunCount()
+  const revealedRuns = revealedDailyRunCount(dateKey)
 
   return (
     <div className="min-h-screen text-ink">
