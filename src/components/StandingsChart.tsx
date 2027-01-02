@@ -22,7 +22,7 @@ export function StandingsChart({ standing, tier }: StandingsChartProps) {
   return (
     <section className="brutal flex h-full flex-col p-4">
       <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em]">
-        Today&apos;s standings
+        Practice benchmark
       </p>
       <div className="mt-3 flex items-end justify-between gap-3">
         <div>
@@ -91,7 +91,7 @@ export function StandingsChart({ standing, tier }: StandingsChartProps) {
       </div>
 
       <p className="font-mono mt-auto pt-3 text-[10px] font-bold uppercase tracking-wide opacity-70">
-        Global benchmark distribution
+        Simulated field for today
       </p>
     </section>
   )

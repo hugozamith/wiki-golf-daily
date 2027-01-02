@@ -22,6 +22,7 @@ import { runScore, sumRunScores } from './lib/score'
 import { buildShareText, copyText } from './lib/share'
 import { originalEditionCompleted } from './lib/dailyProgress'
 import {
+  hasSeenHowTo,
   loadArchiveSet,
   loadDailySet,
   markHowToSeen,
@@ -31,7 +32,7 @@ export default function App() {
   const game = useGame()
   const { theme, toggle: toggleTheme } = useTheme()
   const [screen, setScreen] = useState<'menu' | 'game' | 'results'>('menu')
-  const [howToOpen, setHowToOpen] = useState(false)
+  const [howToOpen, setHowToOpen] = useState(() => !hasSeenHowTo())
   const [statsOpen, setStatsOpen] = useState(false)
   const [archiveOpen, setArchiveOpen] = useState(false)
   const [linkQuery, setLinkQuery] = useState('')

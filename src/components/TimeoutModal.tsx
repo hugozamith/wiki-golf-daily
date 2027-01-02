@@ -71,8 +71,8 @@ export function TimeoutModal({
           </p>
         )}
         <p className="mt-3 text-center text-sm leading-relaxed">
-          The bar reached the end. Each click cost 10 seconds, and the clock
-          kept running.
+          The bar reached the end. Article clicks cost 10 seconds, Step Back
+          costs 5 seconds, and the clock kept running.
         </p>
         <p className="font-mono mt-3 text-center text-xs font-bold uppercase tracking-wide">
           {pluralClicks(snapshot.clicks)} · {formatClock(snapshot.elapsedMs)} in play
