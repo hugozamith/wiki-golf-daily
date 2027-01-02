@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { bindUiSounds, playSfx, playSfxOnce } from './lib/sfx'
 import { ArchiveModal } from './components/ArchiveModal'
 import { ArticleSkeleton } from './components/ArticleSkeleton'
 import { ArticleView } from './components/ArticleView'
@@ -53,11 +54,19 @@ export default function App() {
   const victoryOpen = resultOpen && !snapshot?.timedOut
   const timeoutOpen = resultOpen && Boolean(snapshot?.timedOut)
 
+  useEffect(() => bindUiSounds(), [])
+
   useEffect(() => {
     if (!toast) return
     const id = window.setTimeout(() => setToast(null), 2400)
     return () => window.clearTimeout(id)
   }, [toast])
+
+  useEffect(() => {
+    if (!victoryKey) return
+    if (victoryOpen) playSfxOnce(`win:${victoryKey}`, 'win')
+    if (timeoutOpen) playSfxOnce(`fail:${victoryKey}`, 'fail')
+  }, [timeoutOpen, victoryKey, victoryOpen])
 
   useEffect(() => {
     setLinkQuery('')
@@ -164,6 +173,7 @@ export default function App() {
         : undefined,
     })
     const ok = await copyText(text)
+    playSfx(ok ? 'copy' : 'block')
     setToast(ok ? 'Copied to the clipboard!' : 'Could not copy the result.')
   }
 
@@ -191,6 +201,7 @@ export default function App() {
       })),
     })
     const ok = await copyText(text)
+    playSfx(ok ? 'copy' : 'block')
     setToast(ok ? 'Copied to the clipboard!' : 'Could not copy the result.')
   }
 
@@ -348,6 +359,7 @@ export default function App() {
 
         {showArticle && game.article && (
           <ArticleView
+            key={game.article.pageid}
             title={game.article.title}
             html={game.article.html}
             disabled={Boolean(lockedRound) || game.loading || Boolean(snapshot?.completed)}
@@ -362,7 +374,7 @@ export default function App() {
 
       {snapshot && (
         <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-3">
-          <div className="pointer-events-auto w-[min(618px,100%)]">
+          <div className="anim-finder pointer-events-auto w-[min(618px,100%)]">
             <LinkFinder
               disabled={Boolean(lockedRound) || game.loading || snapshot.completed}
               query={linkQuery}

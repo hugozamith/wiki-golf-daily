@@ -9,11 +9,11 @@ export function HowToPlayModal({ open, onClose }: HowToPlayModalProps) {
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center">
+    <div className="anim-overlay fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center">
       <div
         role="dialog"
         aria-labelledby="howto-title"
-        className="brutal max-h-[90vh] w-full max-w-md overflow-y-auto p-6"
+        className="brutal anim-pop max-h-[90vh] w-full max-w-md overflow-y-auto p-6"
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <h2 id="howto-title" className="font-display text-2xl font-bold uppercase tracking-tight">
@@ -21,6 +21,7 @@ export function HowToPlayModal({ open, onClose }: HowToPlayModalProps) {
           </h2>
           <button
             type="button"
+            data-sfx="close"
             onClick={onClose}
             className="btn-brutal p-1"
             aria-label="Close"
@@ -58,9 +59,15 @@ export function HowToPlayModal({ open, onClose }: HowToPlayModalProps) {
             runs, the menu shows where your score stands in today&apos;s field.
             Past editions live in the archive and do not change your streak.
           </li>
+          <li className="border-[3px] border-ink bg-paper p-3">
+            <span className="font-display font-bold">6.</span> Clicks, page
+            hops, and results play short sound effects. Use the speaker button
+            to mute them.
+          </li>
         </ol>
         <button
           type="button"
+          data-sfx="close"
           onClick={onClose}
           className="btn-brutal btn-lime mt-6 w-full px-4 py-2.5 text-sm"
         >

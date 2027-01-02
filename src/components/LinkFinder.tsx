@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronUp, Search } from 'lucide-react'
 import { useEffect, useRef } from 'react'
+import { playSfx } from '../lib/sfx'
 
 type LinkFinderProps = {
   disabled?: boolean
@@ -71,6 +72,7 @@ export function LinkFinder({
 
       if (event.key === 'Enter' && queryRef.current.trim() && matchCountRef.current > 0) {
         event.preventDefault()
+        playSfx('tick')
         if (event.shiftKey) onPrev()
         else onNext()
         return
@@ -124,6 +126,7 @@ export function LinkFinder({
       )}
       <button
         type="button"
+        data-sfx="tick"
         disabled={disabled || matchCount === 0}
         onClick={onPrev}
         className="btn-brutal p-0.5"
@@ -133,6 +136,7 @@ export function LinkFinder({
       </button>
       <button
         type="button"
+        data-sfx="tick"
         disabled={disabled || matchCount === 0}
         onClick={onNext}
         className="btn-brutal p-0.5"

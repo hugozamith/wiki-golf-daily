@@ -1,6 +1,6 @@
 export function ArticleSkeleton() {
   return (
-    <div className="brutal animate-pulse space-y-4 p-5" aria-hidden="true">
+    <div className="brutal anim-shimmer space-y-4 p-5" aria-hidden="true">
       <div className="h-8 w-2/3 border-[3px] border-ink bg-paper" />
       <div className="h-4 w-full bg-muted" />
       <div className="h-4 w-11/12 bg-muted" />

@@ -31,11 +31,11 @@ export function TimeoutModal({
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center">
+    <div className="anim-overlay fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center">
       <div
         role="dialog"
         aria-labelledby="timeout-title"
-        className="brutal relative z-50 max-h-[90vh] w-full max-w-2xl overflow-y-auto p-6"
+        className="brutal anim-pop relative z-50 max-h-[90vh] w-full max-w-2xl overflow-y-auto p-6"
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <div>
@@ -48,6 +48,7 @@ export function TimeoutModal({
           </div>
           <button
             type="button"
+            data-sfx="close"
             onClick={onClose}
             className="btn-brutal p-1"
             aria-label="Close"

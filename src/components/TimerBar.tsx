@@ -1,4 +1,6 @@
+import { useEffect, useRef } from 'react'
 import { formatClock } from '../lib/format'
+import { playSfx } from '../lib/sfx'
 import { TIERS } from '../lib/tiers'
 import { remainingRatio, ROUND_DURATION_MS, tierBarColor } from '../lib/timer'
 import type { TierId } from '../types'
@@ -12,6 +14,24 @@ type TimerBarProps = {
 export function TimerBar({ remainingMs, tier, frozen = false }: TimerBarProps) {
   const ratio = remainingRatio(remainingMs)
   const info = TIERS[tier]
+  const warnedRef = useRef({ sixty: false, thirty: false })
+  const urgent = !frozen && remainingMs <= 60_000
+
+  useEffect(() => {
+    if (frozen) return
+    if (remainingMs > 60_000) {
+      warnedRef.current = { sixty: false, thirty: false }
+      return
+    }
+    if (remainingMs <= 60_000 && remainingMs > 30_000 && !warnedRef.current.sixty) {
+      warnedRef.current.sixty = true
+      playSfx('warn')
+    }
+    if (remainingMs <= 30_000 && !warnedRef.current.thirty) {
+      warnedRef.current.thirty = true
+      playSfx('warn')
+    }
+  }, [frozen, remainingMs])
 
   return (
     <div className="border-b-[3px] border-ink bg-paper-dots">
@@ -21,7 +41,7 @@ export function TimerBar({ remainingMs, tier, frozen = false }: TimerBarProps) {
         >
           Tier {info.id} · {info.shortTitle}
         </span>
-        <span className="font-mono text-sm font-bold tabular-nums">
+        <span className={`font-mono text-sm font-bold tabular-nums ${urgent ? 'anim-timer-pulse' : ''}`}>
           {formatClock(remainingMs)}
         </span>
       </div>

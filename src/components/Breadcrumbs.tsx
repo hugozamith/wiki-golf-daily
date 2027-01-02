@@ -86,7 +86,7 @@ export function Breadcrumbs({ path, disabled = false, onNavigate }: BreadcrumbsP
           const clickable = Boolean(onNavigate) && !disabled && !current
           const chipClass = `accent-chip border-[3px] border-ink px-2.5 py-1 text-xs font-bold uppercase tracking-tight shadow-[3px_3px_0px_var(--shadow)] ${
             TAPES[index % TAPES.length]
-          } ${index % 2 === 0 ? '-rotate-1' : 'rotate-1'}`
+          } ${index % 2 === 0 ? '-rotate-1' : 'rotate-1'} ${current ? 'anim-chip' : ''}`
 
           return (
             <span key={`${step}-${index}`} className="flex shrink-0 items-center gap-2">

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { playSfx } from '../lib/sfx'
 import { titlesMatch } from '../services/wikipedia'
 
 type ArticleViewProps = {
@@ -63,7 +64,7 @@ export function ArticleView({
   }, [highlightQuery, html, activeMatchIndex, onMatchCount])
 
   return (
-    <article className="wiki-article brutal p-4 sm:p-6">
+    <article className="wiki-article brutal anim-article p-4 sm:p-6">
       <p className="font-mono mb-2 text-[11px] font-bold uppercase tracking-[0.18em]">
         Article in play
       </p>
@@ -82,16 +83,19 @@ export function ArticleView({
           if (disabled) return
 
           if (anchor.dataset.wikiMissing === '1') {
+            playSfx('block')
             onBlocked('This article does not exist on Wikipedia yet.')
             return
           }
 
           const nextTitle = anchor.dataset.wikiTitle
           if (!nextTitle) {
+            playSfx('block')
             onBlocked('This link cannot be used in Wiki-Golf.')
             return
           }
           if (titlesMatch(nextTitle, title)) return
+          playSfx('navigate')
           onNavigate(nextTitle)
         }}
         dangerouslySetInnerHTML={{ __html: html }}

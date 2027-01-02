@@ -60,10 +60,10 @@ export function StandingsChart({ standing, tier }: StandingsChartProps) {
                   </span>
                 )}
                 <div
-                  className={`w-full border-[2px] border-ink ${
+                  className={`anim-bar w-full border-[2px] border-ink ${
                     mine ? 'bg-[#FF2E93]' : 'bg-[#00E5FF]'
                   }`}
-                  style={{ height: `${height}px` }}
+                  style={{ height: `${height}px`, animationDelay: `${index * 18}ms` }}
                 />
               </div>
             )

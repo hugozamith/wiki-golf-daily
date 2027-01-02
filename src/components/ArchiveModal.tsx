@@ -64,11 +64,11 @@ export function ArchiveModal({ open, onClose, onPlay }: ArchiveModalProps) {
   const revealedToday = revealedDailyRunCount(today)
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center">
+    <div className="anim-overlay fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center">
       <div
         role="dialog"
         aria-labelledby="archive-title"
-        className="brutal max-h-[90vh] w-full max-w-lg overflow-y-auto p-6"
+        className="brutal anim-pop max-h-[90vh] w-full max-w-lg overflow-y-auto p-6"
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <div>
@@ -82,6 +82,7 @@ export function ArchiveModal({ open, onClose, onPlay }: ArchiveModalProps) {
           </div>
           <button
             type="button"
+            data-sfx="close"
             onClick={onClose}
             className="btn-brutal p-1"
             aria-label="Close"

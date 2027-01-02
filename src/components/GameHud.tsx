@@ -14,6 +14,7 @@ import { formatDisplayDate } from '../lib/daily'
 import type { Theme } from '../lib/theme'
 import type { GameMode } from '../types'
 import { fetchSummary } from '../services/wikipedia'
+import { SoundToggle } from './SoundToggle'
 
 type GameHudProps = {
   dayNumber: number
@@ -120,6 +121,7 @@ export function GameHud({
           <div className="flex shrink-0 flex-wrap items-center gap-1.5">
             <button
               type="button"
+              data-sfx="undo"
               onClick={onUndo}
               disabled={!canUndo}
               className="btn-brutal inline-flex items-center gap-1 px-2 py-1 text-xs"
@@ -150,12 +152,14 @@ export function GameHud({
             </button>
             <button
               type="button"
+              data-sfx="open"
               onClick={onArchive}
               className="btn-brutal p-1.5"
               aria-label="Daily archive"
             >
               <CalendarDays size={16} />
             </button>
+            <SoundToggle />
             <button
               type="button"
               onClick={onToggleTheme}
@@ -166,6 +170,7 @@ export function GameHud({
             </button>
             <button
               type="button"
+              data-sfx="open"
               onClick={onStats}
               className="btn-brutal p-1.5"
               aria-label="Statistics"
@@ -174,6 +179,7 @@ export function GameHud({
             </button>
             <button
               type="button"
+              data-sfx="open"
               onClick={onHowTo}
               className="btn-brutal btn-cyan p-1.5"
               aria-label="How to play"
@@ -184,7 +190,7 @@ export function GameHud({
         </div>
 
         {previewOpen && (
-          <p className="brutal max-h-28 overflow-y-auto px-3 py-2 text-sm leading-relaxed">
+          <p className="brutal anim-preview max-h-28 overflow-y-auto px-3 py-2 text-sm leading-relaxed">
             {previewLoading ? 'Loading summary…' : preview}
           </p>
         )}

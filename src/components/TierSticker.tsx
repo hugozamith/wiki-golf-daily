@@ -11,7 +11,7 @@ export function TierSticker({ tier, large = false }: TierStickerProps) {
 
   return (
     <div
-      className={`inline-flex flex-col items-center border-[3px] border-ink px-4 py-3 shadow-[4px_4px_0px_var(--shadow)] ${info.stickerClass} ${
+      className={`anim-sticker inline-flex flex-col items-center border-[3px] border-ink px-4 py-3 shadow-[4px_4px_0px_var(--shadow)] ${info.stickerClass} ${
         large ? 'min-w-[220px] px-6 py-4' : ''
       }`}
     >

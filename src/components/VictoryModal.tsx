@@ -43,15 +43,16 @@ export function VictoryModal({
     resolveTier(snapshot.clicks, snapshot.par)
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center">
+    <div className="anim-overlay fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center">
       <Confetti />
       <div
         role="dialog"
         aria-label="Victory"
-        className="brutal relative z-50 max-h-[90vh] w-full max-w-2xl overflow-y-auto p-6"
+        className="brutal anim-pop relative z-50 max-h-[90vh] w-full max-w-2xl overflow-y-auto p-6"
       >
         <button
           type="button"
+          data-sfx="close"
           onClick={onClose}
           className="btn-brutal absolute top-4 right-4 p-1"
           aria-label="Close"

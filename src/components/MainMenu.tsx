@@ -1,4 +1,5 @@
 import { BarChart3, CalendarDays, CircleHelp, Moon, Share2, Shuffle, Sun } from 'lucide-react'
+import { SoundToggle } from './SoundToggle'
 import {
   formatDisplayDate,
   getDailyPairs,
@@ -167,13 +168,14 @@ export function MainMenu({
   const revealedRuns = revealedDailyRunCount(dateKey)
 
   return (
-    <div className="min-h-screen text-ink">
+    <div className="anim-screen min-h-screen text-ink">
       <div className="mx-auto flex min-h-screen w-full max-w-xl flex-col px-4 py-5 md:max-w-4xl">
         <div className="flex items-center justify-between gap-3">
           <p className="font-mono text-[11px] font-bold uppercase tracking-[0.18em]">
             Edition #{dayNumber} · {formatDisplayDate(dateKey)}
           </p>
           <div className="flex items-center gap-1.5">
+            <SoundToggle />
             <button
               type="button"
               onClick={onToggleTheme}
@@ -184,6 +186,7 @@ export function MainMenu({
             </button>
             <button
               type="button"
+              data-sfx="open"
               onClick={onHowTo}
               className="btn-brutal btn-cyan p-1.5"
               aria-label="How to play"
@@ -193,7 +196,7 @@ export function MainMenu({
           </div>
         </div>
 
-        <div className="mt-10">
+        <div className="anim-rise delay-1 mt-10">
           <p className="font-mono text-[11px] font-bold uppercase tracking-[0.22em]">
             Wikipedia link game
           </p>
@@ -208,9 +211,9 @@ export function MainMenu({
         </div>
 
         {standings && (
-          <div className="mt-8 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+          <div className="anim-rise delay-2 mt-8 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
             <div
-              className={`inline-flex -rotate-1 flex-col items-center border-[3px] border-ink px-5 py-3 shadow-[4px_4px_0px_var(--shadow)] ${TIERS[standings.tier].stickerClass}`}
+              className={`anim-sticker inline-flex -rotate-1 flex-col items-center border-[3px] border-ink px-5 py-3 shadow-[4px_4px_0px_var(--shadow)] ${TIERS[standings.tier].stickerClass}`}
             >
               <span className="font-mono text-xs font-bold tracking-[0.2em]">
                 TIER {standings.tier}
@@ -225,7 +228,7 @@ export function MainMenu({
           </div>
         )}
 
-        <div className={`mt-8 grid gap-4 ${finished ? 'md:grid-cols-2' : ''}`}>
+        <div className={`anim-rise delay-3 mt-8 grid gap-4 ${finished ? 'md:grid-cols-2' : ''}`}>
           <section className="brutal flex h-full flex-col p-4">
             <div className="flex items-center justify-between gap-3">
               <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em]">
@@ -313,7 +316,7 @@ export function MainMenu({
           )}
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-3">
+        <div className="anim-rise delay-4 mt-4 grid grid-cols-2 gap-3">
           <button
             type="button"
             onClick={onTraining}
@@ -324,6 +327,7 @@ export function MainMenu({
           </button>
           <button
             type="button"
+            data-sfx="open"
             onClick={onArchive}
             className="btn-brutal flex items-center justify-center gap-2 px-3 py-3 text-sm"
           >
@@ -332,6 +336,7 @@ export function MainMenu({
           </button>
           <button
             type="button"
+            data-sfx="open"
             onClick={onStats}
             className="btn-brutal flex items-center justify-center gap-2 px-3 py-3 text-sm"
           >
@@ -340,6 +345,7 @@ export function MainMenu({
           </button>
           <button
             type="button"
+            data-sfx="open"
             onClick={onHowTo}
             className="btn-brutal flex items-center justify-center gap-2 px-3 py-3 text-sm"
           >
