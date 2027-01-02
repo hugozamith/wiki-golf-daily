@@ -876,6 +876,7 @@ export function useGame() {
   useEffect(() => {
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return
+      setStats(loadStats())
       const current = snapshotRef.current
       if (!current || current.mode !== 'daily') return
       if (current.dateKey !== getLocalDateKey()) {

@@ -1,4 +1,4 @@
-import { yesterdayKey } from '../lib/daily'
+import { getLocalDateKey, yesterdayKey } from '../lib/daily'
 import { sumRunScores, tierFromDailyScore } from '../lib/score'
 import { isBetterTier, normalizeTier, tierFromRecord } from '../lib/tiers'
 import type {
@@ -63,6 +63,44 @@ export function markHowToSeen(): void {
   localStorage.setItem(HOWTO_KEY, '1')
 }
 
+function editionReachedTargets(entry: HistoryEntry): boolean {
+  if (entry.runs && entry.runs.length > 0) {
+    return entry.runs.every((run) => !run.timedOut)
+  }
+  return !entry.timedOut
+}
+
+function liveStreak(stats: Pick<PlayerStats, 'streak' | 'lastCompletedDate'>): number {
+  if (!stats.lastCompletedDate || stats.streak <= 0) return 0
+  const today = getLocalDateKey()
+  if (stats.lastCompletedDate === today || stats.lastCompletedDate === yesterdayKey(today)) {
+    return stats.streak
+  }
+  return 0
+}
+
+function bestClicksFromHistory(
+  history: HistoryEntry[],
+  storedBest: number | null | undefined,
+): number | null {
+  const successful = history.filter(editionReachedTargets)
+  if (successful.length > 0) {
+    return successful.reduce((best, entry) => Math.min(best, entry.clicks), successful[0].clicks)
+  }
+  if (history.length > 0) return null
+  return storedBest ?? null
+}
+
+function nextBestClicks(
+  current: number | null,
+  clicks: number,
+  reached: boolean,
+): number | null {
+  if (!reached) return current
+  if (current === null) return clicks
+  return Math.min(current, clicks)
+}
+
 export function loadStats(): PlayerStats {
   const stored = readJson<Partial<PlayerStats>>(STATS_KEY)
   const history = (stored?.history ?? []).map((entry) => ({
@@ -81,13 +119,25 @@ export function loadStats(): PlayerStats {
     if (best == null) return entry.finalScore
     return Math.max(best, entry.finalScore)
   }, stored?.bestScore ?? null)
-  return {
+  const stats: PlayerStats = {
     ...EMPTY_STATS,
     ...stored,
     history,
     bestTier,
     bestScore,
+    streak: liveStreak({
+      streak: stored?.streak ?? 0,
+      lastCompletedDate: stored?.lastCompletedDate ?? null,
+    }),
+    bestClicks: bestClicksFromHistory(history, stored?.bestClicks),
   }
+  if (
+    stored &&
+    (stored.streak !== stats.streak || stored.bestClicks !== stats.bestClicks)
+  ) {
+    saveStats(stats)
+  }
+  return stats
 }
 
 export function saveStats(stats: PlayerStats): void {
@@ -240,8 +290,7 @@ export function applyDailyCompletion(
 
     const next: PlayerStats = {
       ...stats,
-      bestClicks:
-        stats.bestClicks === null ? clicks : Math.min(stats.bestClicks, clicks),
+      bestClicks: nextBestClicks(stats.bestClicks, clicks, editionReachedTargets(entry)),
       bestTier: isBetterTier(entry.tier, stats.bestTier) ? entry.tier : stats.bestTier,
       bestScore,
       history: [entry, ...stats.history.filter((item) => item.date !== dateKey)].slice(0, 400),
@@ -252,8 +301,7 @@ export function applyDailyCompletion(
 
   const continued = stats.lastCompletedDate === yesterdayKey(dateKey)
   const streak = continued ? stats.streak + 1 : 1
-  const bestClicks =
-    stats.bestClicks === null ? clicks : Math.min(stats.bestClicks, clicks)
+  const bestClicks = nextBestClicks(stats.bestClicks, clicks, editionReachedTargets(entry))
   const bestTier: TierId | null = isBetterTier(entry.tier, stats.bestTier)
     ? entry.tier
     : stats.bestTier
